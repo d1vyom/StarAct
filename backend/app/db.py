@@ -1,8 +1,9 @@
-"""Database engine/session for StarAct.
+"""Database engine/session — Supabase Postgres + pgvector ready.
 
-Uses Postgres when DATABASE_URL is set (Supabase/Neon per user decision),
-falls back to a zero-setup SQLite file for instant local demo.
+Primary: DATABASE_URL (Supabase pooler, psycopg3 driver).
+Fallback: local SQLite only when ALLOW_SQLITE=true (offline dev).
 """
+
 from collections.abc import Generator
 
 from sqlmodel import Session, SQLModel, create_engine
@@ -11,33 +12,55 @@ from app.config import settings
 
 
 def _database_url() -> str:
-    if settings.database_url:
-        url = settings.database_url
-        # Normalize schemes: legacy postgres:// → postgresql://, and force
-        # the psycopg3 driver (psycopg[binary] is what we install).
+    url = settings.database_url.strip()
+    if url:
         if url.startswith("postgres://"):
             url = url.replace("postgres://", "postgresql://", 1)
-        if url.startswith("postgresql://"):
+        if url.startswith("postgresql://") and "+psycopg" not in url:
             url = url.replace("postgresql://", "postgresql+psycopg://", 1)
         return url
-    return "sqlite:///./staract.db"
+    if settings.allow_sqlite:
+        return "sqlite:///./staract.db"
+    raise RuntimeError(
+        "DATABASE_URL is not set. Add your Supabase pooled URI to backend/.env "
+        "(see .env.example). For offline dev set ALLOW_SQLITE=true."
+    )
 
 
 def _engine_kwargs(url: str) -> dict:
     if url.startswith("sqlite"):
-        # SQLite needs check_same_thread=False under FastAPI's threadpool
         return {"connect_args": {"check_same_thread": False}, "echo": False}
     return {"pool_pre_ping": True, "pool_size": 5, "max_overflow": 10, "echo": False}
 
 
-engine = create_engine(_database_url(), **_engine_kwargs(_database_url()))
+def get_engine():
+    url = _database_url()
+    return create_engine(url, **_engine_kwargs(url))
+
+
+engine = None  # lazy so import-time never crashes without DATABASE_URL
+
+
+def _get_engine():
+    global engine
+    if engine is None:
+        engine = get_engine()
+    return engine
 
 
 def create_db_and_tables() -> None:
-    """Create tables from SQLModel metadata (Alembic in production later)."""
-    SQLModel.metadata.create_all(engine)
+    """Create tables; enable pgvector on Postgres when available."""
+    eng = _get_engine()
+    if str(eng.url).startswith("postgresql"):
+        try:
+            with eng.connect() as conn:
+                conn.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS vector")
+                conn.commit()
+        except Exception:
+            pass  # extension may need dashboard enable; JSON fallback still works
+    SQLModel.metadata.create_all(eng)
 
 
 def get_session() -> Generator[Session, None, None]:
-    with Session(engine) as session:
+    with Session(_get_engine()) as session:
         yield session
