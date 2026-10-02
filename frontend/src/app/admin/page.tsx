@@ -78,7 +78,7 @@ export default function AdminPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Admin dashboard</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">
             Verify listings, monitor RFQs, orders and transport bookings.
           </p>
         </div>
@@ -94,14 +94,14 @@ export default function AdminPage() {
             <span className={`inline-flex h-9 w-9 items-center justify-center rounded-lg ${s.tint}`}>
               <s.icon size={18} />
             </span>
-            <p className="mt-3 text-2xl font-bold tracking-tight text-slate-900">{s.value}</p>
-            <p className="text-sm text-slate-500">{s.label}</p>
+            <p className="mt-3 text-2xl font-bold tracking-tight text-stone-900 dark:text-white">{s.value}</p>
+            <p className="text-sm text-stone-500 dark:text-stone-400">{s.label}</p>
           </Card>
         ))}
       </div>
 
       {/* Tabs */}
-      <div className="mt-8 flex gap-1 rounded-lg border border-slate-200 bg-white p-1 w-fit">
+      <div className="mt-8 flex gap-1 rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-1 w-fit">
         {(["businesses", "orders"] as Tab[]).map((t) => (
           <button
             key={t}
@@ -109,7 +109,7 @@ export default function AdminPage() {
             className={
               tab === t
                 ? "rounded-md bg-primary-600 px-4 py-1.5 text-sm font-medium text-white"
-                : "rounded-md px-4 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100"
+                : "rounded-md px-4 py-1.5 text-sm font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:bg-stone-800"
             }
           >
             {t === "businesses" ? `Businesses (${businesses.length})` : `Orders (${orders.length})`}
@@ -120,7 +120,7 @@ export default function AdminPage() {
       {tab === "businesses" && (
         <Card className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead className="border-b border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-800 text-xs uppercase tracking-wide text-stone-500 dark:text-stone-400">
               <tr>
                 <th className="px-4 py-3">Business</th>
                 <th className="px-4 py-3">Category</th>
@@ -130,17 +130,17 @@ export default function AdminPage() {
                 <th className="px-4 py-3"></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-stone-100">
               {businesses.map((b) => (
-                <tr key={b.id} className="hover:bg-slate-50">
+                <tr key={b.id} className="hover:bg-stone-50 dark:bg-stone-800">
                   <td className="px-4 py-3">
-                    <p className="font-medium text-slate-900">{b.name}</p>
-                    <p className="text-xs text-slate-500">{b.address}</p>
+                    <p className="font-medium text-stone-900 dark:text-white">{b.name}</p>
+                    <p className="text-xs text-stone-500 dark:text-stone-400">{b.address}</p>
                   </td>
-                  <td className="px-4 py-3 text-slate-600">{CATEGORY_LABELS[b.category] ?? b.category}</td>
-                  <td className="px-4 py-3 text-slate-600">{b.phone}</td>
+                  <td className="px-4 py-3 text-stone-600 dark:text-stone-300">{CATEGORY_LABELS[b.category] ?? b.category}</td>
+                  <td className="px-4 py-3 text-stone-600 dark:text-stone-300">{b.phone}</td>
                   <td className="px-4 py-3">
-                    <Badge className={b.source === "maps" ? "bg-slate-100 text-slate-600" : "bg-sky-50 text-sky-700"}>
+                    <Badge className={b.source === "maps" ? "bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300" : "bg-sky-50 text-sky-700"}>
                       {b.source}
                     </Badge>
                   </td>
@@ -169,25 +169,25 @@ export default function AdminPage() {
       {tab === "orders" && (
         <div className="mt-4 space-y-3">
           {orders.length === 0 && (
-            <Card className="p-10 text-center text-sm text-slate-500">
-              No orders yet. Run the buyer demo flow to create one.
+            <Card className="p-10 text-center text-sm text-stone-500 dark:text-stone-400">
+              No orders yet. Orders appear here once buyers confirm a match.
             </Card>
           )}
           {orders.map((o) => (
             <Card key={o.id} className="p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="font-semibold text-slate-900">
+                  <p className="font-semibold text-stone-900 dark:text-white">
                     Order #{o.id} · {o.supplier_name}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-stone-500 dark:text-stone-400">
                     Buyer: {o.buyer_name} · {o.rfq_summary}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge className="bg-primary-50 text-primary-700">{o.status.replace("_", " ")}</Badge>
                   {o.booking && (
-                    <Badge className="bg-slate-100 text-slate-700">
+                    <Badge className="bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200">
                       {o.booking.partner_name} · {formatINR(o.booking.fare)} fare ·{" "}
                       <span className="font-semibold text-primary-700">
                         {formatINR(o.booking.commission)} commission
