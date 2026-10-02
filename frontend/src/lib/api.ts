@@ -110,6 +110,29 @@ export const api = {
   }) => request<Booking>("/api/bookings", { method: "POST", body: JSON.stringify(body) }),
   listBusinesses: (view: "buyer" | "admin") =>
     request<Business[]>(`/api/businesses?view=${view}`),
+  registerBusiness: (body: {
+    name: string;
+    phone: string;
+    type: string;
+    category: string;
+    description: string;
+    address: string;
+    gst_number: string;
+  }) => request<Business>("/api/businesses", { method: "POST", body: JSON.stringify(body) }),
+  registerTransporter: (body: {
+    name: string;
+    phone: string;
+    vehicle_type: string;
+    service_area: string;
+  }) =>
+    request<TransportPartner>("/api/transport-partners", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getVehicleTypes: () =>
+    request<{ vehicle_types: string[]; base_fares: Record<string, number> }>(
+      "/api/transport/vehicle-types"
+    ),
   verifyBusiness: (id: number) =>
     request<Business>(`/api/businesses/${id}/verify`, { method: "POST" }),
   getAdminOverview: () => request<AdminOverview>("/api/admin/overview"),
@@ -126,6 +149,16 @@ export const CATEGORY_LABELS: Record<string, string> = {
   packaging_materials: "Packaging Materials",
   paper_mill: "Paper Mill",
   general: "General",
+};
+
+export const VEHICLE_LABELS: Record<string, string> = {
+  e_rickshaw: "E-rickshaw",
+  auto: "Auto",
+  cab: "Cab",
+  chota_hathi: "Chota Hathi",
+  tempo: "Tempo",
+  mini_truck: "Mini Truck",
+  truck: "Truck",
 };
 
 export function formatINR(n: number): string {
