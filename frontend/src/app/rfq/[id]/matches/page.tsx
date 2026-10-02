@@ -55,7 +55,7 @@ export default function MatchesPage() {
     return (
       <div className="container-page py-20 text-center">
         <Search className="mx-auto animate-pulse text-primary-600" size={36} />
-        <p className="mt-4 text-sm text-slate-600">Matching your requirement against verified Meerut suppliers…</p>
+        <p className="mt-4 text-sm text-stone-600 dark:text-stone-300">Matching your requirement against verified Meerut suppliers…</p>
       </div>
     );
   }
@@ -67,10 +67,10 @@ export default function MatchesPage() {
         <Card className="p-5">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Your requirement</p>
-              <p className="mt-1.5 text-sm text-slate-800">{rfq?.description}</p>
-              <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-500">
-                {rfq?.quantity && <Badge className="bg-slate-100 text-slate-700">{rfq.quantity}</Badge>}
+              <p className="text-xs font-medium uppercase tracking-wide text-stone-500 dark:text-stone-400">Your requirement</p>
+              <p className="mt-1.5 text-sm text-stone-800">{rfq?.description}</p>
+              <div className="mt-2 flex flex-wrap gap-2 text-xs text-stone-500 dark:text-stone-400">
+                {rfq?.quantity && <Badge className="bg-stone-100 text-stone-700 dark:text-stone-200">{rfq.quantity}</Badge>}
                 {rfq?.category && rfq.category !== "general" && (
                   <Badge className="bg-primary-50 text-primary-700">
                     {CATEGORY_LABELS[rfq.category] ?? rfq.category}
@@ -86,7 +86,7 @@ export default function MatchesPage() {
           <h1 className="text-xl font-bold tracking-tight">
             {matches.length} verified supplier{matches.length === 1 ? "" : "s"} matched
           </h1>
-          <span className="text-xs text-slate-500">Ranked by AI fit · reasons shown</span>
+          <span className="text-xs text-stone-500 dark:text-stone-400">Ranked by AI fit · reasons shown</span>
         </div>
 
         {/* Ranked match list */}
@@ -96,12 +96,12 @@ export default function MatchesPage() {
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-400">#{idx + 1}</span>
-                    <h3 className="truncate font-semibold text-slate-900">{m.business.name}</h3>
+                    <span className="text-xs font-bold text-stone-400">#{idx + 1}</span>
+                    <h3 className="truncate font-semibold text-stone-900 dark:text-white">{m.business.name}</h3>
                     <VerificationBadge state={m.business.verification_state} />
                   </div>
-                  <p className="mt-1 line-clamp-2 text-sm text-slate-600">{m.reason}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                  <p className="mt-1 line-clamp-2 text-sm text-stone-600 dark:text-stone-300">{m.reason}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-stone-500 dark:text-stone-400">
                     <span className="inline-flex items-center gap-1">
                       <MapPin size={12} /> {m.business.address}
                     </span>
@@ -134,7 +134,7 @@ export default function MatchesPage() {
 
         {matches.length === 0 && (
           <Card className="mt-6 p-10 text-center">
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-stone-600 dark:text-stone-300">
               No verified suppliers matched yet. Try again in a moment or adjust your category.
             </p>
             <Button className="mt-4" variant="outline" onClick={() => router.push("/rfq")}>
@@ -143,7 +143,7 @@ export default function MatchesPage() {
           </Card>
         )}
 
-        <p className="mt-6 flex items-center gap-1.5 text-xs text-slate-500">
+        <p className="mt-6 flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
           Deal pricing is negotiated directly with the supplier — StarAct never takes a cut of your
           trade value. <ArrowRight size={12} /> Transport commission only.
         </p>
