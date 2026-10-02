@@ -49,13 +49,13 @@ export default function RFQPage() {
     <div className="container-page py-10">
       <div className="mx-auto max-w-2xl">
         <h1 className="text-2xl font-bold tracking-tight">Post your requirement</h1>
-        <p className="mt-1.5 text-sm text-slate-600">
+        <p className="mt-1.5 text-sm text-stone-600 dark:text-stone-300">
           Describe what you need in plain language — our AI matches it to verified Meerut suppliers.
           No keyword games, no middlemen.
         </p>
 
         <Card className="mt-6 p-6">
-          <label className="text-sm font-medium text-slate-700">
+          <label className="text-sm font-medium text-stone-700 dark:text-stone-200">
             What do you need?
           </label>
           <Textarea
@@ -67,7 +67,7 @@ export default function RFQPage() {
           />
 
           <div className="mt-3 flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+            <span className="inline-flex items-center gap-1 text-xs text-stone-500 dark:text-stone-400">
               <Sparkles size={12} /> Try an example:
             </span>
             {EXAMPLES.map((ex, i) => (
@@ -75,7 +75,7 @@ export default function RFQPage() {
                 key={i}
                 type="button"
                 onClick={() => setDescription(ex)}
-                className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-600 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700"
+                className="rounded-full border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-800 px-2.5 py-1 text-xs text-stone-600 dark:text-stone-300 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700"
               >
                 Example {i + 1}
               </button>
@@ -84,7 +84,7 @@ export default function RFQPage() {
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-sm font-medium text-slate-700">Quantity (optional)</label>
+              <label className="text-sm font-medium text-stone-700 dark:text-stone-200">Quantity (optional)</label>
               <Input
                 className="mt-1.5"
                 placeholder="e.g. 500 kg, 2000 boxes/month"
@@ -93,7 +93,7 @@ export default function RFQPage() {
               />
             </div>
             <div>
-              <label className="text-sm font-medium text-slate-700">Your business name (optional)</label>
+              <label className="text-sm font-medium text-stone-700 dark:text-stone-200">Your business name (optional)</label>
               <Input
                 className="mt-1.5"
                 placeholder="e.g. Meerut Carton Works"
@@ -104,7 +104,7 @@ export default function RFQPage() {
           </div>
 
           <div className="mt-5">
-            <label className="text-sm font-medium text-slate-700">Category</label>
+            <label className="text-sm font-medium text-stone-700 dark:text-stone-200">Category</label>
             <div className="mt-2 flex flex-wrap gap-2">
               {CATEGORIES.map(([key, label]) => (
                 <button
@@ -114,7 +114,7 @@ export default function RFQPage() {
                   className={
                     category === key
                       ? "rounded-full bg-primary-600 px-3 py-1.5 text-xs font-medium text-white"
-                      : "rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-primary-300 hover:text-primary-700"
+                      : "rounded-full border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-3 py-1.5 text-xs font-medium text-stone-600 dark:text-stone-300 hover:border-primary-300 hover:text-primary-700"
                   }
                 >
                   {label}
