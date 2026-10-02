@@ -1,10 +1,10 @@
 """Request/response schemas for the StarAct API."""
+
 from datetime import datetime
 
 from pydantic import BaseModel, Field
 
 
-# --- Auth ---
 class OTPRequest(BaseModel):
     phone: str = Field(min_length=10, max_length=15)
 
@@ -16,10 +16,9 @@ class OTPVerify(BaseModel):
 
 class SessionInfo(BaseModel):
     phone: str
-    role: str  # buyer | admin
+    role: str  # buyer | supplier | transporter | admin
 
 
-# --- Businesses ---
 class BusinessCreate(BaseModel):
     name: str
     category: str = "general"
@@ -45,8 +44,6 @@ class BusinessOut(BaseModel):
 
 
 class BusinessClaim(BaseModel):
-    """Claim a seeded listing: business finds itself by phone, completes profile."""
-
     phone: str
     name: str = ""
     category: str = ""
@@ -54,7 +51,6 @@ class BusinessClaim(BaseModel):
     gst_number: str = ""
 
 
-# --- RFQ ---
 class RFQCreate(BaseModel):
     description: str = Field(min_length=10, max_length=2000)
     quantity: str = ""
@@ -80,10 +76,9 @@ class RFQOut(BaseModel):
     created_at: datetime
 
 
-# --- Orders & bookings ---
 class OrderCreate(BaseModel):
     rfq_id: int
-    business_id: int  # chosen supplier
+    business_id: int
 
 
 class OrderOut(BaseModel):
@@ -96,6 +91,13 @@ class OrderOut(BaseModel):
     status: str
     created_at: datetime
     booking: "BookingOut | None" = None
+
+
+class TransportPartnerCreate(BaseModel):
+    name: str
+    phone: str = ""
+    vehicle_type: str = "tempo"  # e_rickshaw|auto|cab|chota_hathi|tempo|mini_truck|truck
+    service_area: str = "Meerut"
 
 
 class BookingCreate(BaseModel):
@@ -130,7 +132,6 @@ class TransportPartnerOut(BaseModel):
     base_fare_per_km: float
 
 
-# --- Admin ---
 class AdminOverview(BaseModel):
     total_businesses: int
     verified: int
