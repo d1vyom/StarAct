@@ -1,23 +1,34 @@
 import type { Config } from "tailwindcss";
 
 /**
- * StarAct design system (Design.md):
- * B2B clarity & trust — one restrained primary (deep indigo), neutral grays,
- * clean typography, data-table-first components.
+ * StarAct design system — professional B2B trade tool.
+ * Clean palette: deep teal primary + warm amber accent + stone neutrals.
+ * Light mode first; dark mode via `class` strategy (next-themes).
  */
 const config: Config = {
+  darkMode: "class",
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
         primary: {
-          50: "#eef2ff",
-          100: "#e0e7ff",
-          500: "#6366f1",
-          600: "#4f46e5",
-          700: "#4338ca",
-          800: "#3730a3",
-          900: "#312e81",
+          50: "#effaf8",
+          100: "#d7f0ec",
+          200: "#b0e0d9",
+          300: "#7dc9be",
+          400: "#47ada1",
+          500: "#269186",
+          600: "#0f766e",
+          700: "#0f5f59",
+          800: "#114e49",
+          900: "#13413d",
+        },
+        accent: {
+          50: "#fffbeb",
+          100: "#fef3c7",
+          500: "#f59e0b",
+          600: "#d97706",
+          700: "#b45309",
         },
       },
       fontFamily: {
