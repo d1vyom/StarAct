@@ -66,7 +66,7 @@ export default function OrderPage() {
 
   if (!order) {
     return (
-      <div className="container-page py-20 text-center text-sm text-slate-600">Loading order…</div>
+      <div className="container-page py-20 text-center text-sm text-stone-600 dark:text-stone-300">Loading order…</div>
     );
   }
 
@@ -89,9 +89,9 @@ export default function OrderPage() {
         <Card className="mt-5 p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Order #{order.id}</p>
-              <h1 className="mt-1 text-lg font-bold text-slate-900">{order.supplier_name}</h1>
-              <p className="mt-1 line-clamp-2 text-sm text-slate-600">{order.rfq_summary}</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-stone-500 dark:text-stone-400">Order #{order.id}</p>
+              <h1 className="mt-1 text-lg font-bold text-stone-900 dark:text-white">{order.supplier_name}</h1>
+              <p className="mt-1 line-clamp-2 text-sm text-stone-600 dark:text-stone-300">{order.rfq_summary}</p>
             </div>
             <Badge className="bg-primary-50 text-primary-700">Buyer: {order.buyer_name}</Badge>
           </div>
@@ -100,16 +100,16 @@ export default function OrderPage() {
         {/* Transport booking section */}
         <h2 className="mt-8 flex items-center gap-2 text-lg font-bold tracking-tight">
           <Truck size={20} className="text-primary-600" />
-          {booking ? "Transport booked" : "Book transport (simulated partners)"}
+          {booking ? "Transport booked" : "Book transport"}
         </h2>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">
           StarAct books local transport to move the goods. Our commission applies to the transport
           fee only — never to your trade value.
         </p>
 
         {!booking ? (
           <Card className="mt-4 p-6">
-            <label className="text-sm font-medium text-slate-700">Transport partner</label>
+            <label className="text-sm font-medium text-stone-700 dark:text-stone-200">Transport partner</label>
             <div className="mt-2 space-y-2">
               {partners.map((p) => (
                 <button
@@ -119,12 +119,12 @@ export default function OrderPage() {
                   className={
                     partnerId === p.id
                       ? "flex w-full items-center justify-between rounded-lg border-2 border-primary-500 bg-primary-50 px-4 py-3 text-left"
-                      : "flex w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-3 text-left hover:border-primary-300"
+                      : "flex w-full items-center justify-between rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-4 py-3 text-left hover:border-primary-300"
                   }
                 >
                   <div>
-                    <p className="text-sm font-medium text-slate-900">{p.name}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-sm font-medium text-stone-900 dark:text-white">{p.name}</p>
+                    <p className="text-xs text-stone-500 dark:text-stone-400">
                       {p.vehicle_type.replace("_", " ")} · {p.service_area} · {formatINR(p.base_fare_per_km)}/km
                     </p>
                   </div>
@@ -135,15 +135,15 @@ export default function OrderPage() {
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-sm font-medium text-slate-700">Pickup</label>
+                <label className="text-sm font-medium text-stone-700 dark:text-stone-200">Pickup</label>
                 <Input className="mt-1.5" value={pickup} onChange={(e) => setPickup(e.target.value)} />
               </div>
               <div>
-                <label className="text-sm font-medium text-slate-700">Drop</label>
+                <label className="text-sm font-medium text-stone-700 dark:text-stone-200">Drop</label>
                 <Input className="mt-1.5" value={drop} onChange={(e) => setDrop(e.target.value)} />
               </div>
               <div>
-                <label className="text-sm font-medium text-slate-700">Distance (km)</label>
+                <label className="text-sm font-medium text-stone-700 dark:text-stone-200">Distance (km)</label>
                 <Input
                   className="mt-1.5"
                   type="number"
@@ -156,14 +156,14 @@ export default function OrderPage() {
             </div>
 
             {/* Fare + commission breakdown */}
-            <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Fare estimate</p>
+            <div className="mt-6 rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-800 p-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-stone-500 dark:text-stone-400">Fare estimate</p>
               <div className="mt-2 space-y-1.5 text-sm">
-                <div className="flex justify-between text-slate-600">
+                <div className="flex justify-between text-stone-600 dark:text-stone-300">
                   <span>{distanceNum || 0} km × {formatINR(partner?.base_fare_per_km ?? 0)}/km</span>
                   <span>{formatINR(fare)}</span>
                 </div>
-                <div className="flex justify-between font-medium text-slate-900">
+                <div className="flex justify-between font-medium text-stone-900 dark:text-white">
                   <span>Transport fare (paid to partner)</span>
                   <span>{formatINR(fare)}</span>
                 </div>
@@ -172,7 +172,7 @@ export default function OrderPage() {
                   <span>{formatINR(commission)}</span>
                 </div>
               </div>
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-stone-500 dark:text-stone-400">
                 Goods value is never touched by StarAct — commission is on transport only.
               </p>
             </div>
@@ -190,19 +190,19 @@ export default function OrderPage() {
               <Badge className="bg-emerald-50 text-emerald-700">{booking.status.replace("_", " ")}</Badge>
             </div>
             <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-              <div className="flex items-start gap-1.5 text-slate-600">
+              <div className="flex items-start gap-1.5 text-stone-600 dark:text-stone-300">
                 <MapPin size={14} className="mt-0.5 shrink-0" /> {booking.pickup_address}
               </div>
-              <div className="flex items-start gap-1.5 text-slate-600">
+              <div className="flex items-start gap-1.5 text-stone-600 dark:text-stone-300">
                 <Warehouse size={14} className="mt-0.5 shrink-0" /> {booking.drop_address}
               </div>
             </div>
-            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
-              <div className="flex justify-between text-slate-600">
+            <div className="mt-4 rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-800 p-4 text-sm">
+              <div className="flex justify-between text-stone-600 dark:text-stone-300">
                 <span>{booking.distance_km} km fare</span>
                 <span>{formatINR(booking.fare)}</span>
               </div>
-              <div className="mt-1.5 flex justify-between font-medium text-slate-900">
+              <div className="mt-1.5 flex justify-between font-medium text-stone-900 dark:text-white">
                 <span>Transport fare</span>
                 <span>{formatINR(booking.fare)}</span>
               </div>
@@ -213,7 +213,7 @@ export default function OrderPage() {
             </div>
             <div className="mt-6 flex items-center gap-2 rounded-lg bg-primary-50 p-4 text-sm text-primary-800">
               <Package size={16} />
-              Order is now in transit with the booked partner. Demo flow complete.
+              Order is now in transit with the booked partner. Your goods are on the way.
             </div>
             <div className="mt-4 flex gap-3">
               <Button variant="outline" onClick={() => router.push("/rfq")}>
