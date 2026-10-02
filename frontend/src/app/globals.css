@@ -6,11 +6,49 @@
   color-scheme: light;
 }
 
-body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+.dark {
+  color-scheme: dark;
 }
 
-/* Data-table-first, calm surfaces (Design.md) */
+body {
+  @apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100;
+}
+
 .container-page {
   @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+}
+
+/* Subtle entrance motion (animate-ui / inspira-ui style, no lib needed) */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-rise {
+  animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-rise-1 { animation-delay: 0.05s; }
+.animate-rise-2 { animation-delay: 0.12s; }
+.animate-rise-3 { animation-delay: 0.2s; }
+
+/* Soft grid backdrop for the hero (inspira-ui style) */
+.hero-grid {
+  background-image:
+    linear-gradient(to right, rgb(15 118 110 / 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(15 118 110 / 0.07) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 55%, transparent 100%);
+}
+
+.dark .hero-grid {
+  background-image:
+    linear-gradient(to right, rgb(45 212 191 / 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(45 212 191 / 0.09) 1px, transparent 1px);
 }
