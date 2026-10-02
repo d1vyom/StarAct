@@ -1,44 +1,39 @@
-# StarAct — Phase 0 Demo
+# StarAct
 
 Hyperlocal B2B marketplace + fulfillment for Meerut's **paper & packaging** trade.
-Buyers post plain-language RFQs → AI ranks verified local suppliers → order confirmed →
-local transport booked → commission earned on the transport fee only.
+
+Buyers post plain-language requirements → verified local suppliers are matched →
+orders are fulfilled by local transport partners (e-rickshaw, auto, cab, chota hathi,
+tempo, mini-truck, truck). StarAct earns commission on the **transport fee only**.
 
 ## Quick start
 
 ```bash
-# 1. Backend (Python 3.13)
+# 1. Backend — Supabase Postgres (see backend/.env.example)
 cd backend
-pip install -r requirements.txt
-#    DB credentials live in backend/.env (gitignored).
-#    DATABASE_URL set  → Supabase Postgres
-#    DATABASE_URL empty → local SQLite fallback
-python -m uvicorn app.main:app --port 8000     # seeds DB automatically on first run
+python -m uvicorn app.main:app --reload --port 8000   # API docs: /docs
 
 # 2. Frontend
 cd frontend
 npm install
-npm run dev                                     # http://localhost:3000
+npm run dev                                            # http://localhost:3000
 ```
 
-## Demo script (hackathon)
+Set `DATABASE_URL` in `backend/.env` to your Supabase pooled URI (port 6543).
+For offline dev only: `ALLOW_SQLITE=true`.
 
-1. Open http://localhost:3000 → **Post a requirement**
-2. Paste an example RFQ (e.g. "500kg kraft paper rolls, 120 GSM, weekly") → submit
-3. **Ranked matches** appear with AI fit scores + reasons (why this supplier)
-4. **Select supplier** → order confirmed (pricing stays off-platform)
-5. **Book transport**: pick a simulated partner, set distance → fare + **10% commission breakdown**
-6. **Admin dashboard**: verify/unverify listings, watch orders, bookings, total commission
+## Flows
 
-## Architecture
+1. **Register** (`/register`) — supplier, buyer, or transporter self-registration.
+2. **Post a requirement** (`/rfq`) — describe the need in plain language.
+3. **Matches** (`/rfq/[id]/matches`) — ranked verified suppliers with reasons.
+4. **Order + transport** (`/rfq/[id]/order/[orderId]`) — confirm order, book fleet,
+   see fare + commission breakdown.
+5. **Directory** (`/directory`) — verified suppliers only.
+6. **Admin** (`/admin`) — verify listings, monitor orders and bookings.
 
-- `backend/` — FastAPI + SQLModel, Supabase Postgres (SQLite fallback), background
-  embedding/matching tasks (Celery-shaped, ready to swap per Tech.md)
-- `frontend/` — Next.js 14 + Tailwind, shadcn-style component primitives
-- Matching: hybrid embeddings — OpenAI `text-embedding-3-small` when `OPENAI_API_KEY`
-  is set, built-in synonym-aware local model otherwise (see `backend/app/embeddings.py`)
-- Seed: 42 real-shape Meerut businesses (40 verified, 2 admin-only) + 5 transport
-  partners (`backend/app/seed_data.py`), same schema the Google Places job will emit
+## Docs
 
-Specs: `Brain.md` → `PRD.md` → `Tech.md` → `Data.md` → `Design.md` → `Onboarding.md` → `Plan.md`.
-Build details: `BUILD_PLAN.md`.
+- `AGENTS.md` — agent guide (stack, MCPs, commands, conventions)
+- `PRD.md` / `Tech.md` — product + technical specs
+- `Brain.md`, `Data.md`, `Design.md`, `Onboarding.md`, `Plan.md` — background specs
