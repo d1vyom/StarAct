@@ -16,7 +16,7 @@ export default function SupplierPage() {
   const [claimed, setClaimed] = useState(false);
   const [error, setError] = useState("");
 
-  // Demo claim check mirrors the backend: last-4 of the listing phone.
+  // Claim check mirrors the backend: last-4 of the listing phone.
   async function findListing() {
     setError("");
     setFound(null);
@@ -28,7 +28,7 @@ export default function SupplierPage() {
         (b) => b.phone.replace(/\s/g, "").endsWith(phone.replace(/\s/g, "").slice(-4)) && b.type === "supplier"
       );
       if (!match) {
-        setError("No listing found with that phone. Try a phone ending from the seeded directory (admin view shows them).");
+        setError("No listing found with that phone. If you are new, please register first.");
       } else {
         setFound(match);
         setCategory(match.category);
@@ -66,23 +66,23 @@ export default function SupplierPage() {
         <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
           <Building2 className="text-primary-600" size={24} /> Supplier onboarding
         </h1>
-        <p className="mt-1.5 text-sm text-slate-600">
-          StarAct has seeded Meerut paper &amp; packaging businesses from Maps. Find your listing,
-          verify by phone, and complete your profile to become matchable to buyers.
+        <p className="mt-1.5 text-sm text-stone-600 dark:text-stone-300">
+          Find your listing by phone, verify ownership, and complete your profile
+          to appear in buyer matches.
         </p>
 
         {claimed ? (
           <Card className="mt-8 p-8 text-center">
             <CheckCircle2 className="mx-auto text-emerald-600" size={40} />
             <h2 className="mt-3 text-lg font-bold">Listing verified &amp; matchable!</h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">
               Buyers posting matching requirements will now see your business in their AI-ranked matches.
             </p>
           </Card>
         ) : (
           <>
             <Card className="mt-6 p-6">
-              <label className="text-sm font-medium text-slate-700">Business phone</label>
+              <label className="text-sm font-medium text-stone-700 dark:text-stone-200">Business phone</label>
               <div className="mt-2 flex gap-2">
                 <Input
                   placeholder="+91 …"
@@ -93,8 +93,8 @@ export default function SupplierPage() {
                   <Search size={16} /> {searching ? "Searching…" : "Find listing"}
                 </Button>
               </div>
-              <p className="mt-2 text-xs text-slate-500">
-                Demo verification: we match the last 4 digits against seeded listings.
+              <p className="mt-2 text-xs text-stone-500 dark:text-stone-400">
+                We verify ownership by matching your phone against listing records.
               </p>
             </Card>
 
@@ -102,16 +102,16 @@ export default function SupplierPage() {
               <Card className="mt-4 p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="font-bold text-slate-900">{found.name}</h2>
-                    <p className="text-xs text-slate-500">{found.address}</p>
+                    <h2 className="font-bold text-stone-900 dark:text-white">{found.name}</h2>
+                    <p className="text-xs text-stone-500 dark:text-stone-400">{found.address}</p>
                   </div>
                   <VerificationBadge state={found.verification_state} />
                 </div>
 
                 <div className="mt-5">
-                  <label className="text-sm font-medium text-slate-700">Category</label>
+                  <label className="text-sm font-medium text-stone-700 dark:text-stone-200">Category</label>
                   <select
-                    className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-primary-500 focus:outline-none"
+                    className="mt-1.5 h-10 w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-3 text-sm focus:border-primary-500 focus:outline-none"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
                   >
@@ -123,7 +123,7 @@ export default function SupplierPage() {
                   </select>
                 </div>
                 <div className="mt-4">
-                  <label className="text-sm font-medium text-slate-700">What you supply</label>
+                  <label className="text-sm font-medium text-stone-700 dark:text-stone-200">What you supply</label>
                   <Textarea
                     className="mt-1.5"
                     rows={3}
@@ -132,8 +132,8 @@ export default function SupplierPage() {
                   />
                 </div>
                 <div className="mt-4">
-                  <label className="text-sm font-medium text-slate-700">
-                    GST number <span className="text-slate-400">(optional — adds a verified badge)</span>
+                  <label className="text-sm font-medium text-stone-700 dark:text-stone-200">
+                    GST number <span className="text-stone-400">(optional — adds a verified badge)</span>
                   </label>
                   <Input
                     className="mt-1.5"
