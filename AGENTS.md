@@ -1,43 +1,92 @@
-# StarAct — AGENTS.md
-Project context for OpenCode. Read this first; it points to the detailed specs.
+# StarAct — Agent Guide
 
-## What this project is
-StarAct is a hyperlocal B2B marketplace and fulfillment platform for the **paper & packaging** industry in **Meerut, UP**. Buyers post plain-language requirements (RFQs), the app semantically matches them to verified local suppliers, and StarAct books local transport to fulfill the order — earning commission on the transport fee. Full rationale: `Brain.md`.
+> Read this first. It points to specs, stack, commands, and conventions.
+> Keep it current: when stack or flows change, update the matching section below.
 
-## Spec reading order
-Read in this order before generating code — each assumes the context of the ones before it:
-1. `Brain.md` — positioning, business model, why this approach
-2. `PRD.md` — personas, MVP scope, user flows, what's explicitly out of scope
-3. `Tech.md` — stack, architecture, data models, API endpoints, scalability notes
-4. `Data.md` — Google Maps seeding plan and the RFQ→embedding matching pipeline
-5. `Design.md` — screen inventory, user journeys, design system basics
-6. `Onboarding.md` — verification flows for suppliers, buyers, transport partners
-7. `Plan.md` — phased roadmap; **we are currently building Phase 0 (hackathon demo)**
+## 1. Project snapshot
 
-## Current build target
-Phase 0 only (see `Plan.md`). Do not build Phase 1+ features (real transport booking, payments, GST verification, second vertical) unless explicitly asked — they are deliberately out of scope for this build.
+StarAct is a hyperlocal B2B marketplace + fulfillment platform for the **paper & packaging**
+industry in **Meerut, UP**. Buyers post plain-language requirements (RFQs), the app matches
+them to verified local suppliers, and StarAct books local transport (e-rickshaw, auto, cab,
+chota hathi, tempo, mini-truck, truck) — earning commission on the **transport fee only**.
 
-## Stack summary
-- Frontend: Next.js (React) + Tailwind CSS
-- Backend: FastAPI (Python), Uvicorn/Gunicorn, Pydantic schemas
-- ORM/migrations: SQLModel + Alembic
-- Database: PostgreSQL + pgvector (Supabase or Neon)
-- Background jobs: Celery + Redis (Maps seeding, embedding generation — never run these inline in a request)
-- Hosting (when deploying): Vercel (frontend), Render (FastAPI + Celery worker)
-Full detail and reasoning: `Tech.md`.
+- Frontend: Next.js 14 (App Router) + React 18 + Tailwind CSS + next-themes (light/dark)
+- Backend: FastAPI + Pydantic v2 + SQLModel
+- Database: Supabase Postgres (+ pgvector extension for embeddings)
+- Background jobs: FastAPI BackgroundTasks in dev (Celery-compatible signatures in `app/tasks.py`)
+- Hosting: Vercel (frontend), Render (API + worker), Supabase (DB)
 
-## Conventions
-- Keep the transport commission scoped to the transport fee only — never build a feature that takes a cut of the underlying trade value (see `Brain.md`).
-- Seeded (`source = 'maps'`) businesses start `unverified` and must not be shown to buyers until `verified` (see `Data.md`).
-- Long-running or external-API calls (embeddings, Places API, Maps/Mapbox) go through Celery background tasks, not inline in the request/response cycle.
-- Vertical and city are fixed for this build: paper & packaging, Meerut only. Don't generalize the schema to "any vertical" prematurely — see `Brain.md` on why single-vertical focus matters here.
+## 2. MCP servers
 
-## Build/run commands
-- Backend: `cd backend && python -m uvicorn app.main:app --reload --port 8000`
-- Backend deps: `pip install -r backend/requirements.txt` (Python 3.13)
-- Seed (auto-runs on startup if DB empty): `cd backend && python -m app.seed`
-- Frontend: `cd frontend && npm run dev` (deps: `npm install`)
-- Migrations: none yet — SQLModel `create_all` on startup; Alembic when schema stabilizes
-- Background worker: Phase 0 uses FastAPI BackgroundTasks (same task signatures in `app/tasks.py`); swap to `celery -A app.worker worker --loglevel=info` per Tech.md when deploying
-- DB: Supabase Postgres via `backend/.env` `DATABASE_URL` (psycopg3); delete the URL to fall back to SQLite
-- API docs: http://localhost:8000/docs · Frontend: http://localhost:3000
+Configure these in OpenCode (`opencode.json` / MCP settings). They are part of the workflow:
+
+| MCP | Package / command | Used for |
+|---|---|---|
+| `context7` | `npx -y @upstash/context7-mcp` | Up-to-date Next.js / FastAPI / Supabase docs before writing code |
+| `playwright` | `npx -y @playwright/mcp` | E2E + visual checks (light/dark screenshots, register→RFQ→booking flow) |
+| `sequential-thinking` | `npx -y @modelcontextprotocol/server-sequential-thinking` | Multi-step debugging and matching-pipeline reasoning |
+| `filesystem` | `npx -y @modelcontextprotocol/server-filesystem /mnt/d/Projects/StarAct` | Scoped file reads/edits for agents |
+
+After adding, verify with `/mcp list` (or your client's MCP panel) and keep server names
+exactly as above so future prompts can reference them.
+
+## 3. Spec index
+
+| File | Covers |
+|---|---|
+| `PRD.md` | Personas, scope, user flows, success metrics |
+| `Tech.md` | Stack, architecture, data models, API endpoints |
+| `Brain.md` | Positioning + business model (why transport commission, why one vertical) |
+| `Data.md` | Seeding plan + RFQ→embedding pipeline |
+| `Design.md` | Screens, journeys, design tokens |
+| `Onboarding.md` | Supplier / buyer / transporter verification flows |
+| `Plan.md` | Phased roadmap |
+
+## 4. Commands
+
+```bash
+# Backend (needs DATABASE_URL in backend/.env; or ALLOW_SQLITE=true for offline dev)
+cd backend && python -m uvicorn app.main:app --reload --port 8000   # docs: /docs
+
+# Frontend
+cd frontend && npm install && npm run dev                            # http://localhost:3000
+
+# E2E / visual (Playwright MCP or CLI)
+npx playwright test --project=chromium
+```
+
+## 5. Conventions (do not break)
+
+- Commission is scoped to the **transport fee only** — never cut trade value.
+- Only `verification_state = 'verified'` businesses appear to buyers (`view=buyer`).
+- Vertical + city are fixed: paper & packaging, Meerut. No premature generalization.
+- Slow/external calls (embeddings, Places API, routing) go through background tasks,
+  never inline in the request cycle.
+- No fake seed data in the repo. Production DB starts empty; businesses self-register.
+- No competitor comparisons in UI copy. Professional B2B tone only.
+- Light mode is the default; every new screen must ship with `dark:` variants and be
+  checked with a Playwright dark-mode screenshot.
+
+## 6. UI rules
+
+- Palette: deep teal primary (`primary` scale in `tailwind.config.ts`), amber accent
+  sparingly, stone neutrals. See `frontend/src/app/globals.css` tokens.
+- Motion: CSS `animate-rise` entrances + `hero-grid` backdrop; `framer-motion` for
+  heavier interactions. Reference patterns from inspira-ui / animate-ui / skiper-ui
+  and Stitch layouts — implement in our tokens, don't paste foreign themes.
+- Mobile-first: suppliers and drivers are primarily on phones.
+
+## 7. Do / Do-not
+
+- DO verify with execution: `py_compile` / `tsc` / Playwright before claiming done.
+- DO keep `README.md` (user-facing) and this file (agent-facing) in sync with reality.
+- DO NOT add seed businesses, test JSONs, or log files to the repo.
+- DO NOT reintroduce SQLite-as-default, in-memory OTP, or `@app.on_event` (use `lifespan`).
+- DO NOT build Phase-1 scope (payments, GST API verification, second vertical) unless asked.
+
+## 8. Future edit log
+
+| Date | Change |
+|---|---|
+| 2026-10-02 | Professional rebuild: Supabase-first backend, no fake seeds, light+dark frontend, MCP section added |
+| 2026-10-02 | Supabase verified live (pooler `aws-0-ap-northeast-2`, transaction mode) — full E2E green from empty DB; fake seed rows purged; added `POST /api/transport-partners/{id}/verify` |
