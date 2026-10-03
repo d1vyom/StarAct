@@ -89,6 +89,8 @@ class OrderOut(BaseModel):
     created_at: datetime
     accepted_at: datetime | None = None
     declined_at: datetime | None = None
+    delivered_at: datetime | None = None
+    cancelled_at: datetime | None = None
     booking: "BookingOut | None" = None
 
 
