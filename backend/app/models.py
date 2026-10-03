@@ -77,7 +77,7 @@ class TransportPartner(SQLModel, table=True):
     phone: str = Field(default="")
     vehicle_type: str = Field(default="tempo", index=True)
     service_area: str = Field(default="Meerut")
-    verified: bool = Field(default=True)
+    verified: bool = Field(default=False)
     base_fare_per_km: float = Field(default=25.0)
     created_at: datetime = Field(default_factory=utcnow)
 
