@@ -5,7 +5,13 @@ from fastapi import Header, HTTPException
 from app.core.config import settings
 from app.core.db import get_session
 
-__all__ = ["get_session", "require_admin"]
+__all__ = ["get_session", "require_admin", "assert_admin"]
+
+
+def assert_admin(token: str | None) -> None:
+    """Imperative form — for routes where the check is conditional on a query param."""
+    if not settings.admin_token or not token or token != settings.admin_token:
+        raise HTTPException(status_code=401, detail="Admin token required")
 
 
 def require_admin(x_admin_token: str | None = Header(default=None, alias="X-Admin-Token")) -> None:
