@@ -99,6 +99,8 @@ export function SiteHeader() {
       {/* Mobile drawer */}
       {open && (
         <>
+          {/* The backdrop sits above page content but BELOW the drawer, otherwise it
+              would swallow taps meant for the drawer links. */}
           <button
             type="button"
             aria-hidden
@@ -109,7 +111,7 @@ export function SiteHeader() {
           <nav
             id="mobile-nav"
             aria-label="Mobile"
-            className="animate-rise border-b border-stone-200 bg-white md:hidden dark:border-stone-800 dark:bg-stone-950"
+            className="animate-rise relative z-40 border-b border-stone-200 bg-white shadow-lg md:hidden dark:border-stone-800 dark:bg-stone-950"
           >
             <div className="container-page flex flex-col gap-1 py-3">
               {NAV_LINKS.map((link) => {
