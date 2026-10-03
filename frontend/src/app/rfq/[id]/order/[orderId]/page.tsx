@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
+  Ban,
   CheckCircle2,
   MapPin,
   Package,
   ShieldCheck,
   Truck,
   Warehouse,
+  XCircle,
 } from "lucide-react";
 import { api, ApiError, type Order, type TransportPartner } from "@/lib/api";
 import { formatINR, humanize, statusTone, vehicleLabel } from "@/lib/utils";
@@ -129,6 +131,74 @@ export default function OrderPage() {
   }
 
   const existing = order.booking;
+
+  /* Terminal states — the trade is over; show the outcome honestly. */
+  if (order.status === "declined" || order.status === "cancelled") {
+    const declined = order.status === "declined";
+    return (
+      <div className="container-page py-10 sm:py-14">
+        <div className="mx-auto max-w-2xl">
+          <EmptyState
+            icon={declined ? XCircle : Ban}
+            title={declined ? "The supplier declined this order" : "This order was cancelled"}
+            description={
+              declined
+                ? "The supplier cannot fulfil this requirement. You are back on your matches page — pick another supplier to continue."
+                : "You cancelled this order before dispatch. You can pick a supplier again from your matches page."
+            }
+            action={
+              <Link href={`/rfq/${order.rfq_id}/matches`}>
+                <Button>Back to matches</Button>
+              </Link>
+            }
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (order.status === "delivered") {
+    return (
+      <div className="container-page py-10 sm:py-14">
+        <div className="mx-auto max-w-2xl">
+          <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/40">
+            <CheckCircle2 className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" size={22} aria-hidden />
+            <div>
+              <p className="font-semibold text-emerald-900 dark:text-emerald-200">
+                Order #{order.id} delivered
+              </p>
+              <p className="mt-0.5 text-sm leading-relaxed text-emerald-800 dark:text-emerald-300">
+                {order.supplier_name} marked this order as delivered. Thanks for trading on
+                StarAct.
+              </p>
+            </div>
+          </div>
+          <Card className="mt-5 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold text-stone-900 dark:text-white">{order.supplier_name}</p>
+              <Badge tone="success">Delivered</Badge>
+            </div>
+            {existing && (
+              <p className="mt-3 border-t border-stone-100 pt-3 text-sm text-stone-600 dark:border-stone-800 dark:text-stone-300">
+                Transport by {existing.partner_name} ({vehicleLabel(existing.vehicle_type)}) ·{" "}
+                {existing.distance_km} km · {formatINR(existing.fare)} fare
+              </p>
+            )}
+            <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+              <Link href="/rfq">
+                <Button className="w-full sm:w-auto">Post another requirement</Button>
+              </Link>
+              <Link href="/">
+                <Button variant="ghost" className="w-full sm:w-auto">
+                  Back to home
+                </Button>
+              </Link>
+            </div>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container-page py-10 sm:py-14">
