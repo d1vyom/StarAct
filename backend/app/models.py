@@ -59,6 +59,8 @@ class Order(SQLModel, table=True):
     # Lifecycle timestamps — null until the transition happens.
     accepted_at: datetime | None = None
     declined_at: datetime | None = None
+    delivered_at: datetime | None = None
+    cancelled_at: datetime | None = None
 
 
 class TransportPartner(SQLModel, table=True):
