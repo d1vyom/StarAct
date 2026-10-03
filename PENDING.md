@@ -64,37 +64,29 @@ per-run generated `ADMIN_TOKEN` (no Postgres in CI, nothing to purge afterwards)
 
 ## 3. Product work
 
-### 3.1 Matching quality
-Local embeddings are hashed bag-of-words with a hand-written synonym list
-(`services/embeddings.py`). It works for obvious overlaps (kraft ↔ carton) but will miss
-paraphrases.
+### 3.1 ⬜ Matching quality (needs real data)
+Unchanged — hashed bag-of-words with a synonym list. Benchmark with real RFQs from field
+visits; consider `OPENAI_API_KEY` or wider synonym groups based on what real queries miss.
 
-- **Action:** benchmark with real requirements from field visits. Consider enabling
-  `OPENAI_API_KEY`, or extend the synonym groups, based on what real queries miss.
+### 3.2 ✅ Workspaces are OTP-gated
+Done 2026-10-04. `/supplier` and `/transport` require a phone session (OTP-verified, hashed
+token in `PhoneSession`, `X-Session-Token` header). Knowing a registered number is no longer
+enough. Throttling: 3 codes / 15 min / phone, 45 s resend gap. Order actions (accept/decline/
+deliver/cancel) also require the session.
 
-### 3.2 No authentication on the workspaces
-`/supplier` and `/transport` look up by phone number alone. Anyone who knows a registered
-number can see that business's matches and orders.
+### 3.3 ✅ Order lifecycle complete
+Done 2026-10-04. Transitions `confirmed → accepted → in_transit → delivered` plus `declined`
+and `cancelled`, validated server-side; booking only on `accepted`; decline/cancel return the
+RFQ to `matched`; lifecycle timestamps on `Order`; UI in the supplier workspace (accept /
+decline / mark delivered) and the buyer order page (terminal states + awaiting-confirmation).
 
-- Acceptable while the network is empty and pre-launch.
-- **Action:** before launch, gate workspaces behind the OTP flow in `routers/auth.py`.
+### 3.4 🟡 Buyer identity — phone captured, accounts not yet built
+RFQs now store the buyer's normalized phone (`RFQ.phone`) and a phone-matched buyer can
+cancel their own pending orders via their workspace session. Full buyer accounts, order
+history and repeat-buyer views remain open.
 
-### 3.3 Order lifecycle is incomplete
-`Order.status` supports `confirmed → in_transit` but there is no delivered/cancelled state
-transition, and no supplier-side accept/decline.
-
-- **Action:** add status transitions and surface them in both workspaces.
-
-### 3.4 Buyer-side identity
-RFQs accept a free-text `buyer_name`; no buyer account, history, or repeat-buyer view.
-
-- **Action:** tie RFQs to a `Business` row once buyer accounts exist.
-
-### 3.5 Distance is manually entered
-The booking form asks for kilometres by hand. No routing, no geocoding.
-
-- **Action:** only when a real supplier base is active — and only via a background task, never
-  inline in the request.
+### 3.5 ⬜ Distance is manually entered (deferred)
+Unchanged — only when a real supplier base is active, and only via a background task.
 
 ---
 
