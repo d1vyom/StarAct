@@ -64,3 +64,24 @@ export function humanize(value: string): string {
   const spaced = value.replace(/_/g, " ");
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
+
+/** Tailwind tone for an order/booking lifecycle status badge. */
+export function statusTone(
+  status: string
+): "primary" | "info" | "success" | "danger" | "neutral" {
+  switch (status) {
+    case "confirmed":
+      return "primary";
+    case "accepted":
+      return "info";
+    case "in_transit":
+      return "info";
+    case "delivered":
+      return "success";
+    case "declined":
+    case "cancelled":
+      return "danger";
+    default:
+      return "neutral";
+  }
+}
