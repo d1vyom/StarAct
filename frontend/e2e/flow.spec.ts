@@ -416,9 +416,11 @@ test("supplier workspace requires an OTP and shows the listing and won orders", 
   await page.getByRole("tab", { name: /Orders/ }).click();
   await expect(page.getByText(/Order #\d+ · E2E Buyer/)).toBeVisible();
 
-  // The supplier can accept the order, which the buyer page reflects.
-  await page.getByRole("button", { name: /accept order/i }).click();
-  await expect(page.getByText(/Accepted/).first()).toBeVisible();
+  // The order was accepted and booked in the flow test — it arrives in
+  // transit, and the supplier completes the lifecycle by marking delivered.
+  await expect(page.getByText(/In transit/).first()).toBeVisible();
+  await page.getByRole("button", { name: /mark delivered/i }).click();
+  await expect(page.getByText(/Delivered/).first()).toBeVisible();
 });
 
 test("transport workspace requires an OTP and shows the vehicle and bookings", async ({
