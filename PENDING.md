@@ -92,25 +92,19 @@ Unchanged — only when a real supplier base is active, and only via a backgroun
 
 ## 4. Ops
 
-### 4.1 The directory needs filling
-This is the actual blocker to a demo. Nothing is seeded by design.
+### 4.1 ⬜ The directory needs filling (field work)
+Unchanged — the actual blocker to a demo. Visit Meerut businesses, fill the template from
+`/admin` → Import, upload, verify each row by phone. Idempotent on normalized phone.
 
-- **Action:** visit Meerut businesses, fill the template from `/admin` → Import, upload it,
-  then verify each row after a phone call. The import is idempotent on normalized phone.
+### 4.2 ⬜ Environment variables not yet provisioned for deploy (host access needed)
+On Render set: `DATABASE_URL`, `ADMIN_TOKEN` (fresh — see 1.2), `COMMISSION_RATE`,
+`FRONTEND_ORIGIN` (the deployed frontend URL), `DEMO_AUTH=false`, and optionally
+`sms_provider` + provider keys (see 1.3). On Vercel set `NEXT_PUBLIC_API_URL` to the API URL.
 
-### 4.2 Environment variables not yet provisioned for deploy
-`FRONTEND_ORIGIN` must point at the deployed frontend or CORS will reject browser requests.
-
-- **Action:** set it on Render alongside `DATABASE_URL`, `ADMIN_TOKEN`, `COMMISSION_RATE`,
-  `DEMO_AUTH=false`.
-
-### 4.3 Frontend dead env vars
-`frontend/.env.local` carries `NEXT_PUBLIC_SUPABASE_URL` and
-`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, which **nothing reads** — the backend talks to
-Supabase directly.
-
-- **Action:** delete them, or wire up `@supabase/supabase-js` if client-side realtime is ever
-  wanted.
+### 4.3 ✅ Frontend dead env vars removed
+`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` deleted from
+`frontend/.env.local` (2026-10-04); `NEXT_PUBLIC_API_URL` kept — that one is read by
+`src/lib/api.ts`.
 
 ---
 
@@ -135,13 +129,14 @@ Supabase directly.
 
 ---
 
-## Definition of done for the rebuild
+## Definition of done for the current pass
 
 | Check | Command | Status |
 |---|---|---|
 | Backend compiles | `python -m compileall -q backend/app` | pass |
 | Frontend typechecks | `npm run typecheck` | pass |
-| Frontend lints | `npm run lint` | pass |
-| Frontend builds | `npm run build` | pass (10 routes) |
+| Frontend lints | `npm run lint` (ESLint 9 CLI) | pass |
+| Frontend builds | `npm run build` | pass (10 routes, Next 16 / Turbopack) |
+| Alembic baseline | `alembic upgrade head` (fresh DB) + stamp (live DB) | pass |
 | E2E, light + dark + mobile | `npm run test:e2e` | 50 pass / 4 skipped (mobile-only tests) |
 | Database empty | `python scripts/purge_db.py --yes` | pass |
