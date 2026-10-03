@@ -4,6 +4,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, 
 from sqlmodel import Session, select
 
 from app.api.deps import assert_admin, require_admin
+from app.api.routers.auth import require_phone_session
 from app.api.serializers import business_out, order_out
 from app.core.db import get_session
 from app.models import Business, Match, Order
@@ -95,11 +96,15 @@ def businesses_by_phone(
 
 @router.get("/api/supplier/workspace", response_model=SupplierWorkspace)
 def supplier_workspace(
-    phone: str = Query(min_length=10),
+    session_row: object = Depends(require_phone_session),
     session: Session = Depends(get_session),
 ) -> SupplierWorkspace:
-    """Your listings, incoming matches, and orders won — for the phone you registered with."""
-    key = normalize_phone(phone)
+    """Your listings, incoming matches, and orders won.
+
+    Gated: the caller must prove ownership of the phone via an OTP session —
+    knowing a registered number is no longer enough.
+    """
+    key = session_row.phone
     businesses = [
         b for b in session.exec(select(Business)).all() if normalize_phone(b.phone) == key
     ]
