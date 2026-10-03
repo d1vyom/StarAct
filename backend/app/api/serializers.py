@@ -66,5 +66,9 @@ def order_out(order: Order, session: Session) -> OrderOut:
         rfq_summary=rfq.description[:120] if rfq else "",
         status=order.status,
         created_at=order.created_at,
+        accepted_at=order.accepted_at,
+        declined_at=order.declined_at,
+        delivered_at=order.delivered_at,
+        cancelled_at=order.cancelled_at,
         booking=booking_out(booking, session) if booking else None,
     )
