@@ -17,6 +17,7 @@ class OTPVerify(BaseModel):
 class SessionInfo(BaseModel):
     phone: str
     role: str
+    token: str | None = None
 
 
 class BusinessCreate(BaseModel):
