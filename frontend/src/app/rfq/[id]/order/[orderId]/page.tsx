@@ -12,7 +12,7 @@ import {
   Warehouse,
 } from "lucide-react";
 import { api, ApiError, type Order, type TransportPartner } from "@/lib/api";
-import { formatINR, humanize, vehicleLabel } from "@/lib/utils";
+import { formatINR, humanize, statusTone, vehicleLabel } from "@/lib/utils";
 import {
   Badge,
   Button,
@@ -161,7 +161,10 @@ export default function OrderPage() {
                 {order.rfq_summary}
               </p>
             </div>
-            <Badge tone="primary">Buyer: {order.buyer_name}</Badge>
+            <div className="flex flex-col items-end gap-1.5">
+              <Badge tone="neutral">Buyer: {order.buyer_name}</Badge>
+              <Badge tone={statusTone(order.status)}>{humanize(order.status)}</Badge>
+            </div>
           </div>
         </Card>
 
