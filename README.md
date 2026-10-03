@@ -64,10 +64,14 @@ There are three onboarding paths, and nothing is pre-seeded:
 1. **Register** (`/register`) — supplier, buyer, or transporter.
 2. **Post a requirement** (`/rfq`) — plain language, with example prompts.
 3. **Matches** (`/rfq/[id]/matches`) — ranked verified suppliers, each with a stated reason.
-4. **Order + transport** (`/rfq/[id]/order/[orderId]`) — fare and commission on transport only.
-5. **Directory** (`/directory`) — verified suppliers, searchable and filterable by category.
-6. **Workspaces** (`/supplier`, `/transport`) — look up by the phone you registered with.
-7. **Team** (`/admin`) — token gate, verification, spreadsheet import (footer link, not in the
+4. **Order + acceptance** — the supplier accepts or declines from their workspace; the buyer
+   can cancel before dispatch.
+5. **Transport** (`/rfq/[id]/order/[orderId]`) — booking opens once the supplier accepts; fare
+   and commission on transport only; the supplier marks the order delivered.
+6. **Directory** (`/directory`) — verified suppliers, searchable and filterable by category.
+7. **Workspaces** (`/supplier`, `/transport`) — sign in with the phone you registered with via
+   a one-time code (in dev the code is shown on screen).
+8. **Team** (`/admin`) — token gate, verification, spreadsheet import (footer link, not in the
    public header).
 
 ## Project layout
