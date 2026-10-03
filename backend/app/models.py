@@ -32,6 +32,8 @@ class RFQ(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     buyer_id: int | None = Field(default=None, foreign_key="business.id")
     buyer_name: str = Field(default="")
+    # Normalized buyer phone — lets the buyer authenticate to cancel/manage.
+    phone: str = Field(default="")
     description: str = Field(default="")
     quantity: str = Field(default="")
     category: str = Field(default="general")
