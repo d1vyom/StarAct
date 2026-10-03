@@ -1,6 +1,7 @@
 # StarAct — Pending work
 
-Open items after the professional rebuild (completed 2026-10-03). Pick up top to bottom.
+Updated 2026-10-04 after the pending-work build pass (see `CONTEXT.md` for the live state).
+Items marked ✅ are done and verified; the rest remain open with their original rationale.
 
 **Context:** the rebuild is done and verified — backend split into `core`/`api`/`services`,
 admin gated behind `X-Admin-Token`, the public `claim` endpoint removed, Excel/CSV field import
