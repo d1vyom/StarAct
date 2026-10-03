@@ -160,8 +160,14 @@ frontend/
   (`prepare_threshold=None` in `core/db.py`). Removing that line breaks startup.
 - Embeddings are stored as JSON text; pgvector is enabled when available but not yet used
   for indexing.
-- `OTP` still returns the code in the response when `DEMO_AUTH=true` (dev default). Wire an
-  SMS provider and set `DEMO_AUTH=false` before production.
+- `OTP` still returns the code in the response when `DEMO_AUTH=true` (dev default). The SMS
+  sender is pluggable (`app/services/sms.py` — demo default, Twilio stub, `FIREBASE_*`
+  reserved); wire a provider and set `DEMO_AUTH=false` before production.
+- Workspace + order-action auth rides on hashed phone sessions (`PhoneSession`,
+  `X-Session-Token` header) — see `app/api/routers/auth.py`. Throttled: 3 codes/15 min/phone.
+- Alembic is the schema-change path: edit `models.py`, then
+  `alembic revision --autogenerate` + review + `upgrade head`. The live DB is stamped at the
+  baseline; `metadata.create_all` still runs on lifespan as a safety net for brand-new tables.
 
 ## 10. Edit log
 
