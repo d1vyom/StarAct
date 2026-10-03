@@ -6,6 +6,7 @@ Commission is computed here and applies to the transport fee only.
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session, select
 
+from app.api.routers.auth import require_phone_session
 from app.api.serializers import booking_out, partner_out
 from app.core.config import settings
 from app.core.db import get_session
@@ -61,11 +62,11 @@ def register_transport_partner(
 
 @router.get("/api/transport/workspace", response_model=TransportWorkspace)
 def transport_workspace(
-    phone: str = Query(min_length=10),
+    session_row: object = Depends(require_phone_session),
     session: Session = Depends(get_session),
 ) -> TransportWorkspace:
-    """Look up your own registration(s) by the phone used at registration."""
-    key = normalize_phone(phone)
+    """Your vehicles and bookings — gated behind an OTP-proven phone session."""
+    key = session_row.phone
     partners = [
         p for p in session.exec(select(TransportPartner)).all() if normalize_phone(p.phone) == key
     ]
