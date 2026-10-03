@@ -100,6 +100,9 @@ frontend/e2e/        # Playwright suite
 cd backend  && python -m compileall -q app
 cd frontend && npm run typecheck && npm run lint && npm run build
 
+# Database migrations (edit models first, then)
+cd backend && alembic revision --autogenerate -m "..." && alembic upgrade head
+
 # E2E — start both servers first (light, dark and mobile projects)
 cd frontend && npm run test:e2e
 cd frontend && node scripts/screenshots.cjs ../screenshots
@@ -107,6 +110,10 @@ cd frontend && node scripts/screenshots.cjs ../screenshots
 # Return the database to its empty production state after testing
 cd backend && python scripts/purge_db.py --yes
 ```
+
+CI (`.github/workflows/ci.yml`) runs the backend boot check, frontend checks and the E2E
+suite on every push — the CI API uses a throwaway SQLite database, so it never touches
+production data.
 
 The E2E suite writes real rows to the API. Always finish with `purge_db.py`.
 
