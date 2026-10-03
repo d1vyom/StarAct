@@ -34,35 +34,31 @@ Blaze plan (~$0.0055/SMS India) — there is no fully free SMS OTP at production
 
 ---
 
-## 2. Infrastructure gaps
+## 2. Infrastructure
 
-### 2.1 Background jobs are in-process
+### 2.1 ⬜ Background jobs are in-process (deferred)
 `BackgroundTasks` runs matching work inside the web worker. A long RFQ batch blocks a request
 thread, and jobs are lost on restart.
 
 - The task signatures in `app/tasks.py` are already Celery-shaped.
-- **Action:** move to Celery + Redis (or Supabase Queues) when throughput justifies it.
+- **Action (unchanged):** move to Celery + Redis (or Supabase Queues) when throughput
+  justifies it.
 
-### 2.2 No database migrations
-Tables are created via `SQLModel.metadata.create_all()` on lifespan. That cannot alter an
-existing column, drop a column, or backfill data.
+### 2.2 ✅ Alembic migrations in place
+Done 2026-10-04: `backend/alembic/` wired to the app's settings and SQLModel metadata,
+baseline revision `a1b2c3d4e5f6` creates the full schema on fresh databases and patches
+old partial ones; the live Supabase DB is stamped at head. Future schema changes: edit the
+models, then `alembic revision --autogenerate` and review before `upgrade head`.
 
-- **Action:** introduce Alembic (it was in `requirements.txt` and was removed as unused in
-  this pass — re-add it when the first real migration lands).
+### 2.3 ⬜ pgvector enabled but unused (deferred)
+Unchanged — embeddings are JSON text scored in Python. Add a `vector` column + ANN index
+when the supplier count grows. Note the dimension question: local embeddings are 512-dim,
+OpenAI's are 1536-dim.
 
-### 2.3 pgvector enabled but unused
-`CREATE EXTENSION vector` runs when available, but embeddings are stored as JSON text and
-scored in Python. Fine at current scale; it will not stay fine.
-
-- **Action:** add a `vector` column and an approximate-nearest-neighbour index when the
-  supplier count grows enough to matter.
-
-### 2.4 No CI
-`compileall`, `tsc`, ESLint and Playwright all run locally, but nothing runs on push.
-
-- **Action:** add a GitHub Actions workflow. Caveat — the E2E suite writes real rows to the
-  API and needs `ADMIN_TOKEN`; point CI at a throwaway database and always run
-  `scripts/purge_db.py` afterwards.
+### 2.4 ✅ CI on push
+Done 2026-10-04: `.github/workflows/ci.yml` — backend compile + boot check, frontend
+typecheck/lint/build, and the Playwright suite against a throwaway SQLite-backed API with a
+per-run generated `ADMIN_TOKEN` (no Postgres in CI, nothing to purge afterwards).
 
 ---
 
