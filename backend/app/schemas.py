@@ -43,14 +43,6 @@ class BusinessOut(BaseModel):
     created_at: datetime
 
 
-class BusinessClaim(BaseModel):
-    phone: str
-    name: str = ""
-    category: str = ""
-    description: str = ""
-    gst_number: str = ""
-
-
 class RFQCreate(BaseModel):
     description: str = Field(min_length=10, max_length=2000)
     quantity: str = ""
