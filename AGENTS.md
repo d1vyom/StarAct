@@ -98,3 +98,74 @@ cd backend && python scripts/purge_db.py --yes && curl -s localhost:8000/api/hea
   `prefers-reduced-motion` (already wired in `globals.css`).
 - Mobile-first: suppliers and drivers are primarily on phones. Admin tables scroll
   horizontally; the header collapses to a drawer below `md`.
+
+## 7. File tree
+
+```
+backend/
+  app/
+    main.py                    # FastAPI app, CORS, lifespan, router registration only
+    core/config.py             # pydantic-settings; reads backend/.env
+    core/db.py                 # engine/session; Supabase pooler + SQLite escape hatch
+    models.py                  # SQLModel tables
+    schemas.py                 # request/response pydantic models
+    tasks.py                   # background jobs (Celery-shaped)
+    api/
+      deps.py                  # require_admin / assert_admin
+      serializers.py           # model -> schema mapping
+      routers/                 # health, auth, businesses, rfq, orders, transport, admin
+    services/
+      embeddings.py            # hashed local embeddings (+ OpenAI when keyed)
+      matching.py              # match reason text
+      fares.py                 # per-vehicle base fares
+      phone.py                 # phone normalisation (uniqueness key)
+      spreadsheet.py           # xlsx/csv template + idempotent import
+  scripts/                     # purge_db.py, run_api.sh
+
+frontend/
+  src/
+    app/                       # routes only
+    components/layout/         # site-header, site-footer, theme provider/toggle
+    components/ui/             # Button, Card, Badge, Field, Tabs, feedback, barrels
+    components/marketing/      # hero, personas, fleet band, category band
+    lib/api.ts                 # typed API client (admin token via sessionStorage)
+    lib/utils.ts               # cn(), labels, INR/date formatting
+  e2e/flow.spec.ts             # Playwright suite (light, dark, mobile)
+  playwright.config.ts
+```
+
+## 8. Do / Do-not
+
+- DO verify with execution: `python -m compileall`, `tsc --noEmit`, `npm run lint`,
+  `npm run build`, and a Playwright run before claiming done.
+- DO keep `README.md` (user-facing), this file (agent-facing), and `docs/*` in sync with
+  reality.
+- DO purge the database (`backend/scripts/purge_db.py`) after E2E runs.
+- DO restart the frontend dev server after any dependency change. `npm install` rewrites
+  `node_modules` and leaves a running `next dev` with a poisoned webpack cache, which surfaces
+  as a wall of E2E timeouts. Recovery: kill whatever holds port 3000 (`netstat -ano | grep
+  :3000`, then `taskkill /F /PID <pid>`), `rm -rf frontend/.next`, restart.
+- DO NOT add seed businesses, test JSONs, screenshots, or log files to the repo.
+- DO NOT reintroduce SQLite-as-default, in-memory OTP, or `@app.on_event` (use `lifespan`).
+- DO NOT build Phase-1 scope (payments, GST API verification, second vertical) unless asked.
+- DO NOT reintroduce the public "claim" endpoint or expose `view=admin` without a token.
+
+## 9. Known issues / follow-ups
+
+- **Next.js 14.2.13 has open advisories** (`npm audit`: several high/critical, incl. RCE on
+  Windows hosts). The plan pins Next 14; upgrading to Next 16 is a deliberate, separate
+  breaking change. Frontend is deployed to Vercel, which mitigates server-side exposure.
+- Supabase **transaction pooler** requires psycopg prepared statements to stay off
+  (`prepare_threshold=None` in `core/db.py`). Removing that line breaks startup.
+- Embeddings are stored as JSON text; pgvector is enabled when available but not yet used
+  for indexing.
+- `OTP` still returns the code in the response when `DEMO_AUTH=true` (dev default). Wire an
+  SMS provider and set `DEMO_AUTH=false` before production.
+
+## 10. Edit log
+
+| Date | Change |
+|---|---|
+| 2026-10-02 | Professional rebuild: Supabase-first backend, no fake seeds, light+dark frontend, MCP section added |
+| 2026-10-02 | Supabase verified live (pooler `aws-0-ap-northeast-2`, transaction mode) — full E2E green from empty DB; fake seed rows purged; added `POST /api/transport-partners/{id}/verify` |
+| 2026-10-02 | Backend split into `core`/`api`/`services`; `X-Admin-Token` gate; public `claim` removed; supplier embedding moved to background; Excel/CSV import added; `ADMIN_TOKEN`/`COMMISSION_RATE` in env. Frontend restructured into `layout`/`ui`/`marketing`; Inter loaded; mobile drawer header; supplier + transport workspaces; admin verify + import UI; Admin removed from public nav. Playwright suite (light/dark/mobile) green. Fixed Supabase pooler prepared-statement startup crash and a mobile drawer z-index bug that blocked link taps. |
