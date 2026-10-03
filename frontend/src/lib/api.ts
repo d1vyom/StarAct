@@ -9,6 +9,7 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 const ADMIN_TOKEN_KEY = "staract.adminToken";
+const SESSION_KEY = "staract.session";
 
 /* ---------------------------------- types --------------------------------- */
 
@@ -130,6 +131,30 @@ export function setAdminToken(token: string | null): void {
   if (typeof window === "undefined") return;
   if (token) window.sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
   else window.sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+}
+
+/* ------------------------- workspace phone session ------------------------ */
+
+export interface StoredSession {
+  phone: string;
+  token: string;
+  createdAt: number;
+}
+
+export function getSession(): StoredSession | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_KEY);
+    return raw ? (JSON.parse(raw) as StoredSession) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setSession(session: StoredSession | null): void {
+  if (typeof window === "undefined") return;
+  if (session) window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  else window.sessionStorage.removeItem(SESSION_KEY);
 }
 
 async function request<T>(path: string, init: RequestInit = {}, admin = false): Promise<T> {
