@@ -256,6 +256,10 @@ export const api = {
   createOrder: (rfqId: number, businessId: number) =>
     post<Order>("/api/orders", { rfq_id: rfqId, business_id: businessId }),
   getOrder: (id: number) => get<Order>(`/api/orders/${id}`),
+  acceptOrder: (id: number) => post<Order>(`/api/orders/${id}/accept`),
+  declineOrder: (id: number) => post<Order>(`/api/orders/${id}/decline`),
+  deliverOrder: (id: number) => post<Order>(`/api/orders/${id}/deliver`),
+  cancelOrder: (id: number) => post<Order>(`/api/orders/${id}/cancel`),
   getVerifiedFleet: () => get<TransportPartner[]>("/api/transport-partners"),
   getVehicleTypes: () =>
     get<{ vehicle_types: string[]; base_fares: Record<string, number> }>(
