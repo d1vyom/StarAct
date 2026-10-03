@@ -124,3 +124,43 @@ def verify_otp(payload: OTPVerify, session: Session = Depends(get_session)) -> S
     )
     session.commit()
     return SessionInfo(phone=phone, role="workspace", token=raw_token)
+
+
+@router.get("/session")
+def whoami(
+    x_session_token: str | None = Header(default=None, alias="X-Session-Token"),
+    session: Session = Depends(get_session),
+) -> SessionInfo:
+    """Validate a session token and return the phone it belongs to."""
+    if not x_session_token:
+        raise HTTPException(status_code=401, detail="Session token required")
+    info = require_phone_session(x_session_token=x_session_token, session=session)
+    return SessionInfo(phone=info.phone, role=info.role, token=None)
+
+
+def require_phone_session(
+    x_session_token: str | None = Header(default=None, alias="X-Session-Token"),
+    session: Session = Depends(get_session),
+):
+    """FastAPI dependency — resolves the caller's proven phone or raises 401."""
+    if not x_session_token:
+        raise HTTPException(status_code=401, detail="Sign in with your phone number to continue")
+    token_hash = _hash_token(x_session_token)
+    row = session.exec(
+        select(PhoneSession).where(PhoneSession.token_hash == token_hash)
+    ).first()
+    if not row or row.expires_at.replace(tzinfo=timezone.utc) < _utcnow():
+        raise HTTPException(status_code=401, detail="Session expired. Sign in again.")
+    return row
+
+
+# Cleanup helper used by tests/scripts; expired sessions are harmless but should
+# not accumulate forever. Wired as a background task by callers that care.
+def purge_expired_sessions(session: Session) -> int:
+    result = session.exec(
+        select(PhoneSession).where(PhoneSession.expires_at < _utcnow())
+    ).all()
+    for row in result:
+        session.delete(row)
+    session.commit()
+    return len(result)
