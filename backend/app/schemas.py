@@ -16,7 +16,7 @@ class OTPVerify(BaseModel):
 
 class SessionInfo(BaseModel):
     phone: str
-    role: str  # buyer | supplier | transporter | admin
+    role: str
 
 
 class BusinessCreate(BaseModel):
@@ -26,7 +26,7 @@ class BusinessCreate(BaseModel):
     address: str = ""
     phone: str = ""
     gst_number: str = ""
-    type: str = "supplier"  # supplier | buyer
+    type: str = "supplier"
 
 
 class BusinessOut(BaseModel):
@@ -88,7 +88,7 @@ class OrderOut(BaseModel):
 class TransportPartnerCreate(BaseModel):
     name: str
     phone: str = ""
-    vehicle_type: str = "tempo"  # e_rickshaw|auto|cab|chota_hathi|tempo|mini_truck|truck
+    vehicle_type: str = "tempo"
     service_area: str = "Meerut"
 
 
@@ -132,6 +132,28 @@ class AdminOverview(BaseModel):
     total_orders: int
     total_bookings: int
     total_commission: float
+    total_transporters: int = 0
+    verified_transporters: int = 0
+
+
+class ImportResult(BaseModel):
+    businesses_created: int
+    businesses_updated: int
+    transporters_created: int
+    transporters_updated: int
+    errors: list[str]
+
+
+class SupplierWorkspace(BaseModel):
+    businesses: list[BusinessOut]
+    orders: list[OrderOut]
+    matches: list[MatchOut]
+
+
+class TransportWorkspace(BaseModel):
+    partners: list[TransportPartnerOut]
+    bookings: list[BookingOut]
 
 
 OrderOut.model_rebuild()
+SupplierWorkspace.model_rebuild()
