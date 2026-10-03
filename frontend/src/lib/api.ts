@@ -1,17 +1,27 @@
-/** API client + shared types for the StarAct backend. */
+/**
+ * API client for the StarAct backend.
+ *
+ * Admin routes need the shared `X-Admin-Token`. It is held in sessionStorage by
+ * the /admin screen (never a build-time env var, never a cookie) so it is scoped
+ * to the current browser tab and cleared when the tab closes.
+ */
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+const ADMIN_TOKEN_KEY = "staract.adminToken";
+
+/* ---------------------------------- types --------------------------------- */
 
 export interface Business {
   id: number;
   name: string;
-  type: string;
+  type: "supplier" | "buyer";
   category: string;
   description: string;
   address: string;
   phone: string;
   verification_state: "unverified" | "contacted" | "verified";
-  source: string;
+  source: "manual" | "import";
   gst_number: string;
   created_at: string;
 }
@@ -62,9 +72,9 @@ export interface Order {
 export interface TransportPartner {
   id: number;
   name: string;
-  phone: string;
   vehicle_type: string;
   service_area: string;
+  phone: string;
   verified: boolean;
   base_fare_per_km: number;
 }
@@ -77,90 +87,181 @@ export interface AdminOverview {
   total_orders: number;
   total_bookings: number;
   total_commission: number;
+  total_transporters: number;
+  verified_transporters: number;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export interface ImportResult {
+  businesses_created: number;
+  businesses_updated: number;
+  transporters_created: number;
+  transporters_updated: number;
+  errors: string[];
+}
+
+export interface SupplierWorkspace {
+  businesses: Business[];
+  orders: Order[];
+  matches: Match[];
+}
+
+export interface TransportWorkspace {
+  partners: TransportPartner[];
+  bookings: Booking[];
+}
+
+/* --------------------------------- client --------------------------------- */
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+    this.name = "ApiError";
+  }
+}
+
+export function getAdminToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.sessionStorage.getItem(ADMIN_TOKEN_KEY);
+}
+
+export function setAdminToken(token: string | null): void {
+  if (typeof window === "undefined") return;
+  if (token) window.sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+  else window.sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+}
+
+async function request<T>(path: string, init: RequestInit = {}, admin = false): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body && !(init.body instanceof FormData)) {
+    headers.set("Content-Type", "application/json");
+  }
+  if (admin) {
+    const token = getAdminToken();
+    if (token) headers.set("X-Admin-Token", token);
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init, headers });
+  } catch {
+    throw new ApiError(0, "Cannot reach the StarAct API. Is the backend running on port 8000?");
+  }
+
+  if (!res.ok) {
+    const detail = await res.json().catch(() => ({}));
+    const message =
+      typeof detail?.detail === "string"
+        ? detail.detail
+        : `API error ${res.status}`;
+    throw new ApiError(res.status, message);
+  }
+  if (res.status === 204) return null as T;
+  return (await res.json()) as T;
+}
+
+function get<T>(path: string, admin = false): Promise<T> {
+  return request<T>(path, { method: "GET" }, admin);
+}
+
+function post<T>(path: string, body?: unknown, admin = false): Promise<T> {
+  return request<T>(
+    path,
+    { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) },
+    admin
+  );
+}
+
+/** Download a binary admin asset (the field-visit .xlsx template). */
+async function download(path: string, filename: string): Promise<void> {
+  const token = getAdminToken();
   const res = await fetch(`${API_URL}${path}`, {
-    headers: { "Content-Type": "application/json" },
     cache: "no-store",
-    ...init,
+    headers: token ? { "X-Admin-Token": token } : undefined,
   });
   if (!res.ok) {
     const detail = await res.json().catch(() => ({}));
-    throw new Error(detail.detail || `API error ${res.status}`);
+    throw new ApiError(res.status, detail?.detail || `Download failed (${res.status})`);
   }
-  return res.json();
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
+/* ---------------------------------- calls --------------------------------- */
+
 export const api = {
-  submitRFQ: (body: { description: string; quantity: string; category: string; buyer_name: string }) =>
-    request<RFQ>("/api/rfq", { method: "POST", body: JSON.stringify(body) }),
-  getRFQ: (id: number) => request<RFQ>(`/api/rfq/${id}`),
-  getMatches: (id: number) => request<Match[]>(`/api/rfq/${id}/matches`),
-  createOrder: (rfq_id: number, business_id: number) =>
-    request<Order>("/api/orders", { method: "POST", body: JSON.stringify({ rfq_id, business_id }) }),
-  getOrder: (id: number) => request<Order>(`/api/orders/${id}`),
-  getTransportPartners: () => request<TransportPartner[]>("/api/transport-partners"),
+  /* public */
+  listBusinesses: () => get<Business[]>("/api/businesses"),
+  submitRFQ: (body: {
+    description: string;
+    quantity: string;
+    category: string;
+    buyer_name: string;
+  }) => post<RFQ>("/api/rfq", body),
+  getRFQ: (id: number) => get<RFQ>(`/api/rfq/${id}`),
+  getMatches: (id: number) => get<Match[]>(`/api/rfq/${id}/matches`),
+  createOrder: (rfqId: number, businessId: number) =>
+    post<Order>("/api/orders", { rfq_id: rfqId, business_id: businessId }),
+  getOrder: (id: number) => get<Order>(`/api/orders/${id}`),
+  getVerifiedFleet: () => get<TransportPartner[]>("/api/transport-partners"),
+  getVehicleTypes: () =>
+    get<{ vehicle_types: string[]; base_fares: Record<string, number> }>(
+      "/api/transport/vehicle-types"
+    ),
   createBooking: (body: {
     order_id: number;
     transport_partner_id: number;
     pickup_address: string;
     drop_address: string;
     distance_km: number;
-  }) => request<Booking>("/api/bookings", { method: "POST", body: JSON.stringify(body) }),
-  listBusinesses: (view: "buyer" | "admin") =>
-    request<Business[]>(`/api/businesses?view=${view}`),
+  }) => post<Booking>("/api/bookings", body),
+
+  /* registration */
   registerBusiness: (body: {
     name: string;
     phone: string;
-    type: string;
+    type: "supplier" | "buyer";
     category: string;
     description: string;
     address: string;
     gst_number: string;
-  }) => request<Business>("/api/businesses", { method: "POST", body: JSON.stringify(body) }),
+  }) => post<Business>("/api/businesses", body),
   registerTransporter: (body: {
     name: string;
     phone: string;
     vehicle_type: string;
     service_area: string;
-  }) =>
-    request<TransportPartner>("/api/transport-partners", {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-  getVehicleTypes: () =>
-    request<{ vehicle_types: string[]; base_fares: Record<string, number> }>(
-      "/api/transport/vehicle-types"
-    ),
-  verifyBusiness: (id: number) =>
-    request<Business>(`/api/businesses/${id}/verify`, { method: "POST" }),
-  getAdminOverview: () => request<AdminOverview>("/api/admin/overview"),
-  listOrders: () => request<Order[]>("/api/orders"),
+  }) => post<TransportPartner>("/api/transport-partners", body),
+
+  /* phone-scoped workspaces */
+  getSupplierWorkspace: (phone: string) =>
+    get<SupplierWorkspace>(`/api/supplier/workspace?phone=${encodeURIComponent(phone)}`),
+  getTransportWorkspace: (phone: string) =>
+    get<TransportWorkspace>(`/api/transport/workspace?phone=${encodeURIComponent(phone)}`),
+
+  /* admin — all send X-Admin-Token */
+  verifyToken: () => get<{ status: string }>("/api/admin/require-token", true),
+  getAdminOverview: () => get<AdminOverview>("/api/admin/overview", true),
+  listAllBusinesses: () => get<Business[]>("/api/businesses?view=admin", true),
+  listAllOrders: () => get<Order[]>("/api/orders", true),
+  listAllTransporters: () => get<TransportPartner[]>("/api/admin/transport-partners", true),
+  verifyBusiness: (id: number) => post<Business>(`/api/businesses/${id}/verify`, undefined, true),
+  verifyTransportPartner: (id: number) =>
+    post<TransportPartner>(`/api/admin/transport-partners/${id}/verify`, undefined, true),
+  downloadTemplate: () => download("/api/admin/import/template", "staract-field-visit-template.xlsx"),
+  importSpreadsheet: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<ImportResult>("/api/admin/import", { method: "POST", body: form }, true);
+  },
 };
 
-export const CATEGORY_LABELS: Record<string, string> = {
-  kraft_paper: "Kraft Paper",
-  corrugated_boxes: "Corrugated Boxes",
-  duplex_board: "Duplex Board",
-  newsprint: "Newsprint",
-  tissue_paper: "Tissue Paper",
-  copier_paper: "Copier Paper",
-  packaging_materials: "Packaging Materials",
-  paper_mill: "Paper Mill",
-  general: "General",
-};
-
-export const VEHICLE_LABELS: Record<string, string> = {
-  e_rickshaw: "E-rickshaw",
-  auto: "Auto",
-  cab: "Cab",
-  chota_hathi: "Chota Hathi",
-  tempo: "Tempo",
-  mini_truck: "Mini Truck",
-  truck: "Truck",
-};
-
-export function formatINR(n: number): string {
-  return `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-}
+export { API_URL };
