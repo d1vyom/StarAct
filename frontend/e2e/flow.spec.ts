@@ -348,6 +348,34 @@ test("buyer posts a requirement, gets matched, orders and books transport", asyn
 
   await expect(page).toHaveURL(/\/rfq\/\d+\/order\/\d+$/);
   await expect(page.getByText(/Order #\d+ confirmed/i)).toBeVisible();
+  const orderId = Number(page.url().match(/order\/(\d+)$/)?.[1]);
+  expect(orderId).toBeTruthy();
+
+  // Transport only opens once the supplier accepts — prove that gate, then
+  // accept via the supplier's OTP session (DEMO_AUTH returns the code).
+  const blocked = await fetch(`${API}/api/bookings`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ order_id: orderId, transport_partner_id: 1, distance_km: 10 }),
+  });
+  expect(blocked.status).toBe(409);
+
+  const supCode = await requestDevOtp(SUPPLIER_PHONE);
+  const supVerify = await fetch(`${API}/api/auth/verify-otp`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ phone: SUPPLIER_PHONE, code: supCode }),
+  });
+  const { token: supplierToken } = (await supVerify.json()) as { token: string };
+  const accepted = await fetch(`${API}/api/orders/${orderId}/accept`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Session-Token": supplierToken },
+  });
+  expect(accepted.ok).toBeTruthy();
+
+  // Reload: the buyer page now shows Accepted and offers the booking form.
+  await page.reload();
+  await expect(page.getByText(/Accepted/).first()).toBeVisible();
 
   // Booking screen offers only verified fleet. Select this run's carrier
   // explicitly — earlier test runs leave verified carriers behind, and the page
