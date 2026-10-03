@@ -10,9 +10,10 @@ industry in **Meerut, UP**. Buyers post plain-language requirements (RFQs), the 
 them to verified local suppliers, and StarAct books local transport (e-rickshaw, auto, cab,
 chota hathi, tempo, mini-truck, truck) — earning commission on the **transport fee only**.
 
-- Frontend: Next.js 14 (App Router) + React 18 + Tailwind CSS + next-themes (light/dark)
+- Frontend: Next.js 16 (App Router, Turbopack) + React 19 + Tailwind CSS + next-themes (light/dark)
 - Backend: FastAPI + Pydantic v2 + SQLModel
 - Database: Supabase Postgres (transaction pooler, port 6543) + optional pgvector
+- Migrations: Alembic (`backend/alembic/`), SQLModel metadata is the schema source of truth
 - Background jobs: FastAPI BackgroundTasks in dev (Celery-shaped signatures in `app/tasks.py`)
 - Hosting: Vercel (frontend), Render (API), Supabase (DB)
 
@@ -58,8 +59,8 @@ cd frontend
 npm install
 npm run dev                                              # http://localhost:3000
 npm run typecheck                                        # tsc --noEmit
-npm run lint                                             # eslint (next/core-web-vitals)
-npm run build                                            # production build
+npm run lint                                             # eslint . (ESLint 9 flat config)
+npm run build                                            # production build (Turbopack)
 
 # E2E / visual (both servers must already be running)
 cd frontend
@@ -152,9 +153,9 @@ frontend/
 
 ## 9. Known issues / follow-ups
 
-- **Next.js 14.2.13 has open advisories** (`npm audit`: several high/critical, incl. RCE on
-  Windows hosts). The plan pins Next 14; upgrading to Next 16 is a deliberate, separate
-  breaking change. Frontend is deployed to Vercel, which mitigates server-side exposure.
+- **Next.js 16.3.8 + React 19.3** (upgraded 2026-10-04 from the pinned 14.2.13, which carried
+  open advisories incl. RCE on Windows hosts). Run `npm audit` again before the next deploy;
+  future majors are deliberate, separate changes.
 - Supabase **transaction pooler** requires psycopg prepared statements to stay off
   (`prepare_threshold=None` in `core/db.py`). Removing that line breaks startup.
 - Embeddings are stored as JSON text; pgvector is enabled when available but not yet used
