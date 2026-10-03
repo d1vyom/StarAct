@@ -1,44 +1,67 @@
-# StarAct — PRD.md
-*Product requirements. Assumes context from Brain.md.*
+# StarAct — Product requirements
+
+Paper & packaging B2B marketplace + fulfillment in **Meerut**. Commission is on the **transport
+fee only**.
 
 ## Personas
-1. **Supplier** — Owns/manages a paper & packaging business in Meerut, wants more buyers.
-2. **Buyer** — A business (printer, distributor, retailer) needing paper/packaging stock.
-3. **Transport Partner** — Owns a tempo/mini-truck, wants more local delivery bookings.
-4. **Admin (StarAct team)** — Verifies listings, manages disputes, monitors matches and bookings.
 
-## MVP Features (hackathon scope)
-- Business signup / claim-listing flow (Supplier & Buyer)
-- Seeded supplier directory, pulled from Google Places API for the paper/packaging vertical in Meerut
-- Buyer posts a requirement as a plain-language RFQ
-- AI matching: RFQ matched to a ranked list of suppliers via semantic search
-- Buyer selects a supplier; deal marked as agreed (pricing negotiated off-platform for now)
-- Order created → transport partner matched (simulated for demo) → booking confirmed
-- Commission calculation shown on the transport booking
-- Basic admin view: businesses, listings, orders, bookings
+1. **Supplier** — paper mill, converter, or packaging business in Meerut; wants qualified
+   local demand without paying for it.
+2. **Buyer** — printer, converter, distributor, or retailer who needs stock on a schedule.
+3. **Transport partner** — operator of an e-rickshaw, auto, cab, chota hathi, tempo,
+   mini-truck, or truck.
+4. **Admin (StarAct team)** — verifies listings after a call or field visit, imports visit
+   sheets, monitors orders and commission.
 
-## Post-Hackathon Features
-- Real transport partner onboarding + live booking (not simulated)
-- Payment gateway integration for commission collection
-- GST / business verification flow
-- Ratings and reviews after a completed deal
-- Second vertical rollout
-- Native mobile app for transport partners
+## Positioning
 
-## Key User Flows
-1. **Supplier onboarding**: claim/verify a seeded listing → complete profile → become matchable.
-2. **Buyer request flow**: describe need → view ranked AI matches → contact/agree with a supplier → confirm order.
-3. **Fulfillment flow**: order confirmed → transport partner matched → pickup/delivery tracked → commission settled.
+A narrow, deep network for one industry in one city rather than a horizontal classifieds
+marketplace. The moat is the **verified local supply graph plus the fulfilment layer**:
+discovery finds the supplier, and the same platform moves the goods. Trade value stays
+off-platform, so the only revenue is transport commission — which aligns StarAct with getting
+the order delivered, not with intermediating the deal.
 
-## Success Metrics (post-launch)
-- Number of verified supplier profiles claimed
-- RFQs posted per week
-- % of RFQs resulting in a confirmed order
-- % of confirmed orders using StarAct transport (vs. arranged informally)
-- Repeat order rate per business
+## How the network fills
 
-## Explicitly Out of Scope (for now)
-- Payment escrow for the underlying goods transaction
-- Multi-city expansion
-- Any vertical beyond paper & packaging
-- Native mobile apps (web-first for MVP)
+The production database starts **empty**. No scraping, no sample businesses in git.
+
+1. **Self-register** — supplier, buyer, or transporter submits a profile. Suppliers and
+   transporters stay unverified until the team confirms them by phone. Buyers can post an RFQ
+   immediately.
+2. **Field spreadsheet import** — the team visits businesses, records them in the admin
+   template, and uploads it. Same uniqueness rule: **normalized phone**.
+
+Unverified rows never appear in the buyer directory, in RFQ matches, or in the booking list.
+
+## MVP features
+
+- Register as supplier, buyer, or transporter, with clear next-step messaging
+- Admin `.xlsx` / `.csv` import after field visits (idempotent on phone)
+- Admin verify / un-verify for both businesses and transport partners
+- Buyer posts a plain-language RFQ (example prompts, optional category)
+- Background matching to **verified** suppliers, ranked, each with a plain-language reason
+- Buyer confirms an order (goods price stays off-platform)
+- Book a **verified** local vehicle; distance × base fare; 10% commission on the fare only
+- Supplier workspace and transport workspace, looked up by the phone used at registration
+- Admin overview: counts, verification progress, orders, commission earned
+
+## Flows
+
+1. Register or import → admin verifies → listing becomes matchable / bookable.
+2. Buyer describes the need → ranked matches → select supplier → order.
+3. Book transport → fare and commission shown transparently → order in transit.
+
+## Success metrics
+
+- Verified suppliers and verified transport partners (the network's actual size)
+- RFQs per week, and RFQ → order conversion
+- Share of orders that book StarAct transport
+- Repeat RFQs per buyer; median time from RFQ to order
+
+## Out of scope (this phase)
+
+- Payment gateway / escrow on goods value
+- Automated GST registry verification
+- Second city or second vertical
+- Native mobile apps
+- Push notifications and SMS delivery (OTP returns the code in dev)
