@@ -111,6 +111,18 @@ export interface TransportWorkspace {
   bookings: Booking[];
 }
 
+export interface SessionInfo {
+  phone: string;
+  role: string;
+  token: string | null;
+}
+
+export interface OtpRequestResult {
+  message: string;
+  demo_code?: string;
+  expires_in_minutes?: number;
+}
+
 /* --------------------------------- client --------------------------------- */
 
 export class ApiError extends Error {
@@ -270,11 +282,14 @@ export const api = {
     service_area: string;
   }) => post<TransportPartner>("/api/transport-partners", body),
 
-  /* phone-scoped workspaces */
-  getSupplierWorkspace: (phone: string) =>
-    get<SupplierWorkspace>(`/api/supplier/workspace?phone=${encodeURIComponent(phone)}`),
-  getTransportWorkspace: (phone: string) =>
-    get<TransportWorkspace>(`/api/transport/workspace?phone=${encodeURIComponent(phone)}`),
+  /* phone-scoped workspaces — gated behind the OTP session */
+  requestOtp: (phone: string) =>
+    post<OtpRequestResult>("/api/auth/request-otp", { phone }),
+  verifyOtp: (phone: string, code: string) =>
+    post<SessionInfo>("/api/auth/verify-otp", { phone, code }),
+  getSessionInfo: () => get<SessionInfo>("/api/auth/session"),
+  getSupplierWorkspace: () => get<SupplierWorkspace>("/api/supplier/workspace"),
+  getTransportWorkspace: () => get<TransportWorkspace>("/api/transport/workspace"),
 
   /* admin — all send X-Admin-Token */
   verifyToken: () => get<{ status: string }>("/api/admin/require-token", true),
