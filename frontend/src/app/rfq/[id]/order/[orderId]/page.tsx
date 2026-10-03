@@ -1,227 +1,353 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowRight,
-  BadgeCheck,
   CheckCircle2,
   MapPin,
   Package,
+  ShieldCheck,
   Truck,
   Warehouse,
 } from "lucide-react";
-import { api, CATEGORY_LABELS, formatINR, type Booking, type Order, type TransportPartner } from "@/lib/api";
-import { Badge, Button, Card, Input, VerificationBadge } from "@/components/ui";
+import { api, ApiError, type Order, type TransportPartner } from "@/lib/api";
+import { formatINR, humanize, vehicleLabel } from "@/lib/utils";
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorNote,
+  Field,
+  InfoPanel,
+  Input,
+  LoadingBlock,
+  PageHeading,
+  VerifiedFleetBadge,
+} from "@/components/ui";
+
+/** Mirrors COMMISSION_RATE in backend/.env. Display only — the server is authoritative. */
+const COMMISSION_RATE = 0.1;
 
 export default function OrderPage() {
-  const params = useParams();
-  const router = useRouter();
+  const params = useParams<{ orderId: string }>();
   const orderId = Number(params.orderId);
-  const [order, setOrder] = useState<Order | null>(null);
-  const [partners, setPartners] = useState<TransportPartner[]>([]);
-  const [partnerId, setPartnerId] = useState<number | null>(null);
-  const [pickup, setPickup] = useState("Supplier godown, Meerut");
-  const [drop, setDrop] = useState("Buyer warehouse, Meerut");
-  const [distance, setDistance] = useState("12");
-  const [booking, setBooking] = useState<Booking | null>(null);
-  const [bookingNow, setBookingNow] = useState(false);
 
-  const partner = useMemo(
-    () => partners.find((p) => p.id === partnerId) ?? null,
-    [partners, partnerId]
-  );
-  const distanceNum = parseFloat(distance) || 0;
-  const fare = partner ? Math.round(distanceNum * partner.base_fare_per_km) : 0;
-  const commission = Math.round(fare * 0.1 * 100) / 100;
+  const [order, setOrder] = useState<Order | null>(null);
+  const [fleet, setFleet] = useState<TransportPartner[]>([]);
+  const [partnerId, setPartnerId] = useState<number | null>(null);
+  const [pickup, setPickup] = useState("");
+  const [drop, setDrop] = useState("");
+  const [distance, setDistance] = useState("12");
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
+    if (!Number.isFinite(orderId)) {
+      setError("Invalid order id.");
+      setLoading(false);
+      return;
+    }
     (async () => {
-      const o = await api.getOrder(orderId);
-      setOrder(o);
-      setBooking(o.booking);
-      const ps = await api.getTransportPartners();
-      setPartners(ps);
-      if (ps.length > 0) setPartnerId(ps[0].id);
-    })().catch((e) => alert(e instanceof Error ? e.message : "Failed to load order"));
+      try {
+        const [nextOrder, verifiedFleet] = await Promise.all([
+          api.getOrder(orderId),
+          api.getVerifiedFleet(),
+        ]);
+        setOrder(nextOrder);
+        if (nextOrder.booking) {
+          setPickup(nextOrder.booking.pickup_address);
+          setDrop(nextOrder.booking.drop_address);
+          setDistance(String(nextOrder.booking.distance_km));
+        }
+        setFleet(verifiedFleet);
+        if (verifiedFleet.length > 0) setPartnerId(verifiedFleet[0].id);
+      } catch (e) {
+        setError(e instanceof ApiError ? e.message : "Could not load this order.");
+      } finally {
+        setLoading(false);
+      }
+    })();
   }, [orderId]);
 
-  async function book() {
+  const partner = useMemo(
+    () => fleet.find((p) => p.id === partnerId) ?? null,
+    [fleet, partnerId]
+  );
+
+  const distanceNum = Number.parseFloat(distance) || 0;
+  const fare = partner ? Math.round(distanceNum * partner.base_fare_per_km * 100) / 100 : 0;
+  const commission = Math.round(fare * COMMISSION_RATE * 100) / 100;
+
+  async function book(event: React.FormEvent) {
+    event.preventDefault();
     if (!partner || !order) return;
-    setBookingNow(true);
+    setError("");
+    setSubmitting(true);
     try {
-      const b = await api.createBooking({
+      await api.createBooking({
         order_id: order.id,
         transport_partner_id: partner.id,
-        pickup_address: pickup,
-        drop_address: drop,
+        pickup_address: pickup.trim(),
+        drop_address: drop.trim(),
         distance_km: distanceNum,
       });
-      setBooking(b);
+      const refreshed = await api.getOrder(order.id);
+      setOrder(refreshed);
     } catch (e) {
-      alert(e instanceof Error ? e.message : "Booking failed");
+      setError(e instanceof ApiError ? e.message : "Could not complete the booking.");
+    } finally {
+      setSubmitting(false);
     }
-    setBookingNow(false);
+  }
+
+  if (loading) {
+    return (
+      <div className="container-page py-16">
+        <LoadingBlock label="Loading order…" />
+      </div>
+    );
   }
 
   if (!order) {
     return (
-      <div className="container-page py-20 text-center text-sm text-stone-600 dark:text-stone-300">Loading order…</div>
+      <div className="container-page py-10 sm:py-14">
+        <EmptyState
+          icon={Package}
+          title="Order not found"
+          description={error || "This order does not exist or is no longer available."}
+          action={
+            <Link href="/rfq">
+              <Button variant="outline">Post a new requirement</Button>
+            </Link>
+          }
+        />
+      </div>
     );
   }
 
+  const existing = order.booking;
+
   return (
-    <div className="container-page py-10">
+    <div className="container-page py-10 sm:py-14">
       <div className="mx-auto max-w-2xl">
-        {/* Order confirmed banner */}
-        <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-          <CheckCircle2 className="shrink-0 text-emerald-600" size={24} />
+        {/* Confirmation banner */}
+        <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/40">
+          <CheckCircle2 className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" size={22} aria-hidden />
           <div>
-            <p className="font-semibold text-emerald-800">Order confirmed</p>
-            <p className="text-sm text-emerald-700">
+            <p className="font-semibold text-emerald-900 dark:text-emerald-200">
+              Order #{order.id} confirmed
+            </p>
+            <p className="mt-0.5 text-sm leading-relaxed text-emerald-800 dark:text-emerald-300">
               {order.supplier_name} will be contacted with your requirement. Pricing is negotiated
-              directly — off-platform, as always.
+              directly, off-platform.
             </p>
           </div>
         </div>
 
         {/* Order summary */}
         <Card className="mt-5 p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-stone-500 dark:text-stone-400">Order #{order.id}</p>
-              <h1 className="mt-1 text-lg font-bold text-stone-900 dark:text-white">{order.supplier_name}</h1>
-              <p className="mt-1 line-clamp-2 text-sm text-stone-600 dark:text-stone-300">{order.rfq_summary}</p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                Supplier
+              </p>
+              <h1 className="mt-1 text-lg font-bold text-stone-900 dark:text-white">
+                {order.supplier_name}
+              </h1>
+              <p className="mt-1.5 line-clamp-2 text-sm text-stone-600 dark:text-stone-300">
+                {order.rfq_summary}
+              </p>
             </div>
-            <Badge className="bg-primary-50 text-primary-700">Buyer: {order.buyer_name}</Badge>
+            <Badge tone="primary">Buyer: {order.buyer_name}</Badge>
           </div>
         </Card>
 
-        {/* Transport booking section */}
-        <h2 className="mt-8 flex items-center gap-2 text-lg font-bold tracking-tight">
-          <Truck size={20} className="text-primary-600" />
-          {booking ? "Transport booked" : "Book transport"}
-        </h2>
-        <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">
-          StarAct books local transport to move the goods. Our commission applies to the transport
-          fee only — never to your trade value.
-        </p>
+        {/* Transport booking */}
+        <PageHeading
+          className="mt-10"
+          eyebrow="Fulfilment"
+          title={existing ? "Transport booked" : "Book local transport"}
+          description="StarAct books verified local transport to move the goods. Commission applies to the transport fee only — never to your trade value."
+        />
 
-        {!booking ? (
-          <Card className="mt-4 p-6">
-            <label className="text-sm font-medium text-stone-700 dark:text-stone-200">Transport partner</label>
-            <div className="mt-2 space-y-2">
-              {partners.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setPartnerId(p.id)}
-                  className={
-                    partnerId === p.id
-                      ? "flex w-full items-center justify-between rounded-lg border-2 border-primary-500 bg-primary-50 px-4 py-3 text-left"
-                      : "flex w-full items-center justify-between rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-4 py-3 text-left hover:border-primary-300"
-                  }
-                >
-                  <div>
-                    <p className="text-sm font-medium text-stone-900 dark:text-white">{p.name}</p>
-                    <p className="text-xs text-stone-500 dark:text-stone-400">
-                      {p.vehicle_type.replace("_", " ")} · {p.service_area} · {formatINR(p.base_fare_per_km)}/km
-                    </p>
+        <ErrorNote className="mt-4">{error}</ErrorNote>
+
+        {!existing ? (
+          fleet.length === 0 ? (
+            <EmptyState
+              className="mt-4"
+              icon={Truck}
+              title="No verified transport available yet"
+              description="Only verified vehicles can be booked. Once the team verifies a transport partner they appear here to complete this order."
+              action={
+                <Link href="/transport">
+                  <Button variant="outline">Are you a transport partner? Register</Button>
+                </Link>
+              }
+            />
+          ) : (
+            <Card className="mt-4 p-6">
+              <form onSubmit={book} className="space-y-5">
+                <div>
+                  <p className="text-sm font-medium text-stone-700 dark:text-stone-300">
+                    Choose a transport partner
+                  </p>
+                  <div className="mt-2 space-y-2">
+                    {fleet.map((p) => {
+                      const active = partnerId === p.id;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => setPartnerId(p.id)}
+                          aria-pressed={active}
+                          className={
+                            active
+                              ? "flex w-full items-center justify-between gap-3 rounded-lg border-2 border-primary-500 bg-primary-50 px-4 py-3 text-left dark:bg-primary-900/30"
+                              : "flex w-full items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3 text-left transition-colors hover:border-primary-300 dark:border-stone-800 dark:bg-stone-900 dark:hover:border-primary-700"
+                          }
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-stone-900 dark:text-white">
+                              {p.name}
+                            </p>
+                            <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
+                              {vehicleLabel(p.vehicle_type)} · {p.service_area} ·{" "}
+                              {formatINR(p.base_fare_per_km)}/km
+                            </p>
+                          </div>
+                          <VerifiedFleetBadge verified={p.verified} />
+                        </button>
+                      );
+                    })}
                   </div>
-                  {p.verified && <BadgeCheck size={16} className="text-emerald-600" />}
-                </button>
-              ))}
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Pickup address" htmlFor="pickup">
+                    <Input
+                      id="pickup"
+                      value={pickup}
+                      onChange={(e) => setPickup(e.target.value)}
+                      placeholder="Supplier godown, Meerut"
+                    />
+                  </Field>
+                  <Field label="Drop address" htmlFor="drop">
+                    <Input
+                      id="drop"
+                      value={drop}
+                      onChange={(e) => setDrop(e.target.value)}
+                      placeholder="Buyer warehouse, Meerut"
+                    />
+                  </Field>
+                  <Field
+                    label="Distance"
+                    htmlFor="distance"
+                    required
+                    hint="Kilometres. Fares are distance-based."
+                  >
+                    <Input
+                      id="distance"
+                      type="number"
+                      min="1"
+                      max="500"
+                      step="0.5"
+                      value={distance}
+                      onChange={(e) => setDistance(e.target.value)}
+                      required
+                    />
+                  </Field>
+                </div>
+
+                {/* Fare breakdown — the only place commission appears */}
+                <InfoPanel>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                    Fare breakdown
+                  </p>
+                  <dl className="mt-3 space-y-1.5 text-sm">
+                    <div className="flex justify-between text-stone-600 dark:text-stone-300">
+                      <dt>
+                        {distanceNum || 0} km × {formatINR(partner?.base_fare_per_km ?? 0)}/km
+                      </dt>
+                      <dd className="tabular-nums">{formatINR(fare)}</dd>
+                    </div>
+                    <div className="flex justify-between font-semibold text-stone-900 dark:text-white">
+                      <dt>Transport fare (paid to partner)</dt>
+                      <dd className="tabular-nums">{formatINR(fare)}</dd>
+                    </div>
+                    <div className="flex justify-between font-semibold text-primary-700 dark:text-primary-400">
+                      <dt>StarAct commission ({COMMISSION_RATE * 100}% of transport fee)</dt>
+                      <dd className="tabular-nums">{formatINR(commission)}</dd>
+                    </div>
+                  </dl>
+                  <p className="mt-3 flex items-start gap-1.5 text-xs text-stone-500 dark:text-stone-400">
+                    <ShieldCheck size={12} className="mt-0.5 shrink-0" aria-hidden />
+                    Goods value is never touched by StarAct — commission is on transport only.
+                  </p>
+                </InfoPanel>
+
+                <Button type="submit" size="lg" className="w-full" disabled={submitting || !partner}>
+                  {submitting ? "Booking…" : "Confirm transport booking"}
+                </Button>
+              </form>
+            </Card>
+          )
+        ) : (
+          <Card className="mt-4 p-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <Truck size={18} className="text-primary-600 dark:text-primary-400" aria-hidden />
+              <p className="font-semibold text-stone-900 dark:text-white">{existing.partner_name}</p>
+              <Badge tone="primary">{vehicleLabel(existing.vehicle_type)}</Badge>
+              <Badge tone="success">{humanize(existing.status)}</Badge>
             </div>
 
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="text-sm font-medium text-stone-700 dark:text-stone-200">Pickup</label>
-                <Input className="mt-1.5" value={pickup} onChange={(e) => setPickup(e.target.value)} />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-stone-700 dark:text-stone-200">Drop</label>
-                <Input className="mt-1.5" value={drop} onChange={(e) => setDrop(e.target.value)} />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-stone-700 dark:text-stone-200">Distance (km)</label>
-                <Input
-                  className="mt-1.5"
-                  type="number"
-                  min="1"
-                  max="500"
-                  value={distance}
-                  onChange={(e) => setDistance(e.target.value)}
-                />
-              </div>
-            </div>
-
-            {/* Fare + commission breakdown */}
-            <div className="mt-6 rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-800 p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-stone-500 dark:text-stone-400">Fare estimate</p>
-              <div className="mt-2 space-y-1.5 text-sm">
-                <div className="flex justify-between text-stone-600 dark:text-stone-300">
-                  <span>{distanceNum || 0} km × {formatINR(partner?.base_fare_per_km ?? 0)}/km</span>
-                  <span>{formatINR(fare)}</span>
-                </div>
-                <div className="flex justify-between font-medium text-stone-900 dark:text-white">
-                  <span>Transport fare (paid to partner)</span>
-                  <span>{formatINR(fare)}</span>
-                </div>
-                <div className="flex justify-between text-primary-700">
-                  <span>StarAct commission (10% of transport fee)</span>
-                  <span>{formatINR(commission)}</span>
-                </div>
-              </div>
-              <p className="mt-2 text-xs text-stone-500 dark:text-stone-400">
-                Goods value is never touched by StarAct — commission is on transport only.
+            <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+              <p className="flex items-start gap-1.5 text-stone-600 dark:text-stone-300">
+                <MapPin size={14} className="mt-0.5 shrink-0" aria-hidden />
+                {existing.pickup_address || "—"}
+              </p>
+              <p className="flex items-start gap-1.5 text-stone-600 dark:text-stone-300">
+                <Warehouse size={14} className="mt-0.5 shrink-0" aria-hidden />
+                {existing.drop_address || "—"}
               </p>
             </div>
 
-            <Button className="mt-6 w-full" size="lg" onClick={book} disabled={bookingNow || !partner}>
-              {bookingNow ? "Booking…" : "Confirm transport booking"}
-            </Button>
-          </Card>
-        ) : (
-          <Card className="mt-4 p-6">
-            <div className="flex items-center gap-2">
-              <Truck className="text-primary-600" size={18} />
-              <p className="font-semibold">{booking.partner_name}</p>
-              <Badge className="bg-primary-50 text-primary-700">{booking.vehicle_type.replace("_", " ")}</Badge>
-              <Badge className="bg-emerald-50 text-emerald-700">{booking.status.replace("_", " ")}</Badge>
+            <InfoPanel className="mt-4">
+              <dl className="space-y-1.5 text-sm">
+                <div className="flex justify-between text-stone-600 dark:text-stone-300">
+                  <dt>{existing.distance_km} km fare</dt>
+                  <dd className="tabular-nums">{formatINR(existing.fare)}</dd>
+                </div>
+                <div className="flex justify-between font-semibold text-stone-900 dark:text-white">
+                  <dt>Transport fare</dt>
+                  <dd className="tabular-nums">{formatINR(existing.fare)}</dd>
+                </div>
+                <div className="flex justify-between font-semibold text-primary-700 dark:text-primary-400">
+                  <dt>StarAct commission</dt>
+                  <dd className="tabular-nums">{formatINR(existing.commission)}</dd>
+                </div>
+              </dl>
+            </InfoPanel>
+
+            <div className="mt-4 flex items-start gap-2 rounded-lg border border-primary-200 bg-primary-50 p-4 text-sm text-primary-900 dark:border-primary-800/70 dark:bg-primary-900/30 dark:text-primary-200">
+              <Package size={16} className="mt-0.5 shrink-0" aria-hidden />
+              This order is now in transit with the booked partner.
             </div>
-            <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-              <div className="flex items-start gap-1.5 text-stone-600 dark:text-stone-300">
-                <MapPin size={14} className="mt-0.5 shrink-0" /> {booking.pickup_address}
-              </div>
-              <div className="flex items-start gap-1.5 text-stone-600 dark:text-stone-300">
-                <Warehouse size={14} className="mt-0.5 shrink-0" /> {booking.drop_address}
-              </div>
-            </div>
-            <div className="mt-4 rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-800 p-4 text-sm">
-              <div className="flex justify-between text-stone-600 dark:text-stone-300">
-                <span>{booking.distance_km} km fare</span>
-                <span>{formatINR(booking.fare)}</span>
-              </div>
-              <div className="mt-1.5 flex justify-between font-medium text-stone-900 dark:text-white">
-                <span>Transport fare</span>
-                <span>{formatINR(booking.fare)}</span>
-              </div>
-              <div className="mt-1.5 flex justify-between font-medium text-primary-700">
-                <span>StarAct commission (10%)</span>
-                <span>{formatINR(booking.commission)}</span>
-              </div>
-            </div>
-            <div className="mt-6 flex items-center gap-2 rounded-lg bg-primary-50 p-4 text-sm text-primary-800">
-              <Package size={16} />
-              Order is now in transit with the booked partner. Your goods are on the way.
-            </div>
-            <div className="mt-4 flex gap-3">
-              <Button variant="outline" onClick={() => router.push("/rfq")}>
-                New requirement
-              </Button>
-              <Button variant="ghost" onClick={() => router.push("/admin")}>
-                View in admin dashboard
-              </Button>
+
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+              <Link href="/rfq">
+                <Button variant="outline" className="w-full sm:w-auto">
+                  Post another requirement
+                </Button>
+              </Link>
+              <Link href="/">
+                <Button variant="ghost" className="w-full sm:w-auto">
+                  Back to home
+                </Button>
+              </Link>
             </div>
           </Card>
         )}
