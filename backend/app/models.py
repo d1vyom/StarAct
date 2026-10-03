@@ -56,6 +56,9 @@ class Order(SQLModel, table=True):
     buyer_id: int | None = Field(default=None, foreign_key="business.id", index=True)
     status: str = Field(default="confirmed", index=True)
     created_at: datetime = Field(default_factory=utcnow)
+    # Lifecycle timestamps — null until the transition happens.
+    accepted_at: datetime | None = None
+    declined_at: datetime | None = None
 
 
 class TransportPartner(SQLModel, table=True):
