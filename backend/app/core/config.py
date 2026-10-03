@@ -21,6 +21,14 @@ class Settings(BaseSettings):
     demo_auth: bool = True
     admin_token: str = ""
 
+    # --- OTP delivery -----------------------------------------------------------
+    # "demo" sends nothing (the code surfaces via DEMO_AUTH). Real providers are
+    # adapters in app/services/sms.py — enable by name plus their env vars.
+    sms_provider: str = "demo"
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_from_number: str = ""
+
     class Config:
         extra = "ignore"
 
