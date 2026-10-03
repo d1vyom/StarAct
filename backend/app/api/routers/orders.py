@@ -184,3 +184,48 @@ def deliver_order(
     session.commit()
     session.refresh(order)
     return order_out(order, session)
+
+
+@router.post("/api/orders/{order_id}/cancel", response_model=OrderOut)
+def cancel_order(
+    order_id: int,
+    session_row: object = Depends(require_phone_session),
+    session: Session = Depends(get_session),
+) -> OrderOut:
+    """Buyer cancels before dispatch — phone must match the RFQ's buyer."""
+    order = session.get(Order, order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    rfq = session.get(RFQ, order.rfq_id)
+    buyer_phone = (rfq.phone if rfq else "") or ""
+    if normalize_phone(buyer_phone) != session_row.phone:
+        raise HTTPException(
+            status_code=403,
+            detail="Only the buyer who posted this requirement can cancel it",
+        )
+    apply_transition(order, "cancelled")
+    if rfq and rfq.status == "ordered":
+        rfq.status = "matched"
+        session.add(rfq)
+    session.add(order)
+    session.commit()
+    session.refresh(order)
+    return order_out(order, session)
+
+
+@router.post("/api/orders/{order_id}/status", response_model=OrderOut)
+def set_order_status(
+    order_id: int,
+    payload: OrderStatusUpdate,
+    _session_row: object = Depends(require_phone_session),
+    session: Session = Depends(get_session),
+) -> OrderOut:
+    """Generic transition endpoint (admin/team tooling) — same validation as above."""
+    order = session.get(Order, order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    apply_transition(order, payload.status)
+    session.add(order)
+    session.commit()
+    session.refresh(order)
+    return order_out(order, session)
