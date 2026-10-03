@@ -173,6 +173,7 @@ frontend/
 
 | Date | Change |
 |---|---|
+| 2026-10-04 | Pending-work pass: Next 14→16 + React 19 (ESLint 9 flat config, `next lint` removed); OTP-gated workspaces via `PhoneSession` (`X-Session-Token`), pluggable SMS adapter; order lifecycle (accept/decline/deliver/cancel, booking gated on accepted, timestamps on Order, phone on RFQ); Alembic baseline `a1b2c3d4e5f6` (live DB stamped); GitHub Actions CI (compile+boot, typecheck/lint/build, E2E on SQLite throwaway); local `ADMIN_TOKEN` rotated; dead `NEXT_PUBLIC_SUPABASE_*` env vars removed; 50-test Playwright suite green across light/dark/mobile after all of the above |
 | 2026-10-02 | Professional rebuild: Supabase-first backend, no fake seeds, light+dark frontend, MCP section added |
 | 2026-10-02 | Supabase verified live (pooler `aws-0-ap-northeast-2`, transaction mode) — full E2E green from empty DB; fake seed rows purged; added `POST /api/transport-partners/{id}/verify` |
 | 2026-10-02 | Backend split into `core`/`api`/`services`; `X-Admin-Token` gate; public `claim` removed; supplier embedding moved to background; Excel/CSV import added; `ADMIN_TOKEN`/`COMMISSION_RATE` in env. Frontend restructured into `layout`/`ui`/`marketing`; Inter loaded; mobile drawer header; supplier + transport workspaces; admin verify + import UI; Admin removed from public nav. Playwright suite (light/dark/mobile) green. Fixed Supabase pooler prepared-statement startup crash and a mobile drawer z-index bug that blocked link taps. |
