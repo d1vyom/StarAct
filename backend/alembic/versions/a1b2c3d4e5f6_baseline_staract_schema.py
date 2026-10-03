@@ -28,6 +28,14 @@ def _tables_exist(conn, names: list[str]) -> set[str]:
     return {n for n in names if n in present}
 
 
+def _add_column_if_missing(conn, table: str, column: str, ddl_type: str) -> None:
+    """Portable ALTER TABLE ADD COLUMN (Postgres' IF NOT EXISTS is not on SQLite)."""
+    from sqlalchemy import inspect
+
+    cols = {c["name"] for c in inspect(conn).get_columns(table)}
+    if column not in cols:
+        op.execute(f'ALTER TABLE "{table}" ADD COLUMN {column} {ddl_type}')
+
 
 def upgrade() -> None:
     conn = op.get_bind()
@@ -94,7 +102,10 @@ def upgrade() -> None:
             sa.Column("delivered_at", sa.DateTime(), nullable=True),
             sa.Column("cancelled_at", sa.DateTime(), nullable=True),
         )
-
+    else:
+        # Live DB path: create_all made the table before the lifecycle columns existed.
+        for col in ("accepted_at", "declined_at", "delivered_at", "cancelled_at"):
+            _add_column_if_missing(conn, "order", col, "TIMESTAMP")
 
     if "transportpartner" not in existing:
         op.create_table(
@@ -146,7 +157,11 @@ def upgrade() -> None:
             sa.Column("last_used_at", sa.DateTime(), nullable=True),
         )
 
-
+    if "rfq" in existing:
+        _add_column_if_missing(conn, "rfq", "phone", "VARCHAR DEFAULT ''")
+    if "business" in existing:
+        _add_column_if_missing(conn, "business", "lat", "FLOAT")
+        _add_column_if_missing(conn, "business", "lng", "FLOAT")
 
 
 def downgrade() -> None:
