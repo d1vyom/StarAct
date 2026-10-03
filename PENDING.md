@@ -11,31 +11,26 @@ database is deliberately **empty**.
 
 ---
 
-## 1. Security — needs a decision (highest priority)
+## 1. Security
 
-### 1.1 Next.js 14.2.13 advisories
-`npm audit` reports ~26 advisories on the pinned Next 14, several **critical**, including
-unauthenticated remote code execution on Windows-hosted servers.
+### 1.1 ✅ Next.js upgraded to 16 (React 19)
+Done 2026-10-04 as its own pass: `next@16.3.8`, `react@19.3`, `next-themes@0.4`,
+ESLint 9 flat config (`next lint` was removed in 16). Build green on Turbopack, full
+Playwright suite re-run green. The 14.2.13 advisories are gone with the old pin.
 
-- Fix requires Next 16 (React 19, App Router API changes) — a breaking major upgrade.
-- The current plan explicitly pinned Next 14, so this was **not** done unilaterally.
-- Frontend deploys to Vercel, which mitigates server-side exposure, but local/dev hosts on
-  Windows are the exposed case.
-- **Action:** decide whether to upgrade. If yes, do it as its own pass — bump Next + React,
-  fix the breaking changes, re-run `npm run build` and the full Playwright suite.
+### 1.2 ⚠️ Rotate `ADMIN_TOKEN` for the deployed environment
+The **local** token was rotated on 2026-10-04. The **deployed** token on Render still needs
+a fresh value pasted into the host's secret manager — generate with
+`python -c "import secrets; print(secrets.token_urlsafe(32))"` and never commit it.
 
-### 1.2 Rotate `ADMIN_TOKEN` before anything real ships
-The current value lives only in `backend/.env` (gitignored) and was generated locally.
-It is a single shared secret for every admin route.
-
-- **Action:** generate a fresh one for the deployed environment, store it in the host's secret
-  manager (Render dashboard / Vercel env), and never commit it.
-
-### 1.3 `DEMO_AUTH=true` returns the OTP code in the API response
-Acceptable for local dev, unacceptable in production.
-
-- **Action:** wire a real SMS provider in `backend/app/api/routers/auth.py`, then set
-  `DEMO_AUTH=false` in the production environment.
+### 1.3 🟡 SMS/OTP delivery — adapter ready, provider not yet chosen
+The OTP path is now pluggable: `backend/app/services/sms.py` ships a demo sender (default)
+and a Twilio stub; `FIREBASE_*` settings are reserved for a Firebase Phone Auth integration.
+Research note: Firebase's auth service is free up to 50K MAUs, but its SMS OTP requires the
+Blaze plan (~$0.0055/SMS India) — there is no fully free SMS OTP at production scale.
+- **Remaining:** pick a provider, set its env vars, set `sms_provider` in `backend/.env`,
+  then set `DEMO_AUTH=false` in production. Until then `DEMO_AUTH=true` returns the code in
+  the API response (dev only).
 
 ---
 
