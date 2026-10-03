@@ -3,6 +3,7 @@ from sqlmodel import Session, select
 
 from app.api.serializers import business_out
 from app.core.db import get_session
+from app.services.phone import normalize_phone
 from app.models import Business, Match, RFQ
 from app.schemas import MatchOut, RFQCreate, RFQOut
 from app.tasks import generate_rfq_embedding_and_matches
@@ -21,6 +22,7 @@ def submit_rfq(
         quantity=payload.quantity,
         category=payload.category,
         buyer_name=payload.buyer_name or "Guest Buyer",
+        phone=normalize_phone(payload.phone) if payload.phone else "",
         status="pending",
     )
     session.add(rfq)
