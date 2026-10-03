@@ -166,6 +166,10 @@ async function request<T>(path: string, init: RequestInit = {}, admin = false): 
     const token = getAdminToken();
     if (token) headers.set("X-Admin-Token", token);
   }
+  const session = getSession();
+  if (session?.token) {
+    headers.set("X-Session-Token", session.token);
+  }
 
   let res: Response;
   try {
