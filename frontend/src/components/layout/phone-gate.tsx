@@ -87,6 +87,14 @@ export function PhoneGate({
     }
   }
 
+  const signOut = useCallback(() => {
+    setSession(null);
+    setLocal(null);
+    setPhase("phone");
+    setCode("");
+    setDemoCode(null);
+    setError("");
+  }, []);
 
   if (restoring) {
     return (
@@ -105,8 +113,14 @@ export function PhoneGate({
           <p className="inline-flex items-center gap-2 font-medium text-emerald-900 dark:text-emerald-200">
             <ShieldCheck size={15} aria-hidden /> Signed in as {session.phone}
           </p>
-
-
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setRefresh((r) => r + 1)}>
+              <RefreshCw size={14} aria-hidden /> Refresh
+            </Button>
+            <Button variant="ghost" size="sm" onClick={signOut}>
+              <LogOut size={14} aria-hidden /> Sign out
+            </Button>
+          </div>
         </div>
         {render({ phone: session.phone, refresh })}
       </div>
@@ -152,8 +166,16 @@ export function PhoneGate({
               </div>
             </Field>
             <ErrorNote>{error}</ErrorNote>
-
-
+            {persona === "supplier" ? (
+              <p className="text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+                The code proves you own the number your listings are registered with — anyone who
+                knows only the number can no longer open this workspace.
+              </p>
+            ) : (
+              <p className="text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+                Prove you own your registered number to see your vehicles and bookings.
+              </p>
+            )}
           </>
         ) : (
           <>
