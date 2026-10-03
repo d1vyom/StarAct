@@ -126,3 +126,61 @@ def get_order(order_id: int, session: Session = Depends(get_session)) -> OrderOu
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
     return order_out(order, session)
+
+
+@router.post("/api/orders/{order_id}/accept", response_model=OrderOut)
+def accept_order(
+    order_id: int,
+    session_row: object = Depends(require_phone_session),
+    session: Session = Depends(get_session),
+) -> OrderOut:
+    """Supplier accepts. Requires an OTP session proven for their phone."""
+    order = session.get(Order, order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    _supplier_owning_phone(session, order, session_row.phone)
+    apply_transition(order, "accepted")
+    session.add(order)
+    session.commit()
+    session.refresh(order)
+    return order_out(order, session)
+
+
+@router.post("/api/orders/{order_id}/decline", response_model=OrderOut)
+def decline_order(
+    order_id: int,
+    session_row: object = Depends(require_phone_session),
+    session: Session = Depends(get_session),
+) -> OrderOut:
+    """Supplier declines; the RFQ returns to `matched` for another pick."""
+    order = session.get(Order, order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    _supplier_owning_phone(session, order, session_row.phone)
+    apply_transition(order, "declined")
+    rfq = session.get(RFQ, order.rfq_id)
+    if rfq and rfq.status == "ordered":
+        rfq.status = "matched"
+        session.add(rfq)
+    session.add(order)
+    session.commit()
+    session.refresh(order)
+    return order_out(order, session)
+
+
+@router.post("/api/orders/{order_id}/deliver", response_model=OrderOut)
+def deliver_order(
+    order_id: int,
+    session_row: object = Depends(require_phone_session),
+    session: Session = Depends(get_session),
+) -> OrderOut:
+    """Supplier confirms delivery once the goods reach the buyer."""
+    order = session.get(Order, order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    _supplier_owning_phone(session, order, session_row.phone)
+    apply_transition(order, "delivered")
+    session.add(order)
+    session.commit()
+    session.refresh(order)
+    return order_out(order, session)
