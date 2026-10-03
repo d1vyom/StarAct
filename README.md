@@ -13,12 +13,13 @@ team imports a spreadsheet after field visits, then verifies listings by phone.
 
 | Layer | Choice |
 |---|---|
-| Frontend | Next.js 14 (App Router), React 18, Tailwind CSS, next-themes, lucide-react |
+| Frontend | Next.js 16 (App Router, Turbopack), React 19, Tailwind CSS, next-themes, lucide-react |
 | Backend | FastAPI, Pydantic v2, SQLModel |
-| Database | Supabase Postgres (transaction pooler) + optional pgvector |
+| Database | Supabase Postgres (transaction pooler) + Alembic migrations + optional pgvector |
+| Auth | OTP phone sessions (hashed tokens, throttled) — pluggable SMS sender |
 | Jobs | FastAPI `BackgroundTasks` (Celery-shaped for a later move) |
 | Import | openpyxl (`.xlsx`), stdlib `csv` |
-| Tests | Playwright (light + dark + mobile), `tsc`, ESLint |
+| Tests | Playwright (light + dark + mobile), `tsc`, ESLint 9, GitHub Actions CI |
 
 ## Quick start
 
