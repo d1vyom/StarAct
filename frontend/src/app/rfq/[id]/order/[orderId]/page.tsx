@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Ban,
   CheckCircle2,
+  Clock,
   MapPin,
   Package,
   ShieldCheck,
@@ -236,6 +237,12 @@ export default function OrderPage() {
               <Badge tone={statusTone(order.status)}>{humanize(order.status)}</Badge>
             </div>
           </div>
+          {order.status === "confirmed" && (
+            <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+              Awaiting the supplier&apos;s confirmation. They accept or decline from their
+              workspace — transport booking opens once they accept.
+            </p>
+          )}
         </Card>
 
         {/* Transport booking */}
@@ -248,7 +255,18 @@ export default function OrderPage() {
 
         <ErrorNote className="mt-4">{error}</ErrorNote>
 
-        {!existing ? (
+        {/* Booking opens only after the supplier accepts — the API enforces it too. */}
+        {order.status === "confirmed" && !existing && (
+          <Card className="mt-4 p-6">
+            <p className="flex items-start gap-2 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
+              <Clock size={16} className="mt-0.5 shrink-0 text-amber-500" aria-hidden />
+              Transport booking opens once {order.supplier_name} accepts the order from their
+              workspace. This page updates when you reload after they confirm.
+            </p>
+          </Card>
+        )}
+
+        {order.status !== "confirmed" && !existing && (
           fleet.length === 0 ? (
             <EmptyState
               className="mt-4"
@@ -368,7 +386,9 @@ export default function OrderPage() {
               </form>
             </Card>
           )
-        ) : (
+        )}
+
+        {existing && (
           <Card className="mt-4 p-6">
             <div className="flex flex-wrap items-center gap-2">
               <Truck size={18} className="text-primary-600 dark:text-primary-400" aria-hidden />
