@@ -1,0 +1,70 @@
+"""Shared response mapping."""
+
+from sqlmodel import Session, select
+
+from app.models import Booking, Business, Order, TransportPartner
+from app.schemas import BookingOut, BusinessOut, OrderOut, TransportPartnerOut
+
+
+def business_out(b: Business) -> BusinessOut:
+    return BusinessOut(
+        id=b.id,
+        name=b.name,
+        type=b.type,
+        category=b.category,
+        description=b.description,
+        address=b.address,
+        phone=b.phone,
+        verification_state=b.verification_state,
+        source=b.source,
+        gst_number=b.gst_number,
+        created_at=b.created_at,
+    )
+
+
+def partner_out(p: TransportPartner) -> TransportPartnerOut:
+    return TransportPartnerOut(
+        id=p.id,
+        name=p.name,
+        phone=p.phone,
+        vehicle_type=p.vehicle_type,
+        service_area=p.service_area,
+        verified=p.verified,
+        base_fare_per_km=p.base_fare_per_km,
+    )
+
+
+def booking_out(b: Booking, session: Session) -> BookingOut:
+    partner = session.get(TransportPartner, b.transport_partner_id)
+    return BookingOut(
+        id=b.id,
+        order_id=b.order_id,
+        partner_name=partner.name if partner else "Unknown",
+        vehicle_type=partner.vehicle_type if partner else "",
+        pickup_address=b.pickup_address,
+        drop_address=b.drop_address,
+        distance_km=b.distance_km,
+        fare=b.fare,
+        commission=b.commission,
+        status=b.status,
+        created_at=b.created_at,
+    )
+
+
+def order_out(order: Order, session: Session) -> OrderOut:
+    from app.models import RFQ
+
+    supplier = session.get(Business, order.supplier_id)
+    rfq = session.get(RFQ, order.rfq_id)
+    booking = session.exec(select(Booking).where(Booking.order_id == order.id)).first()
+    return OrderOut(
+        id=order.id,
+        rfq_id=order.rfq_id,
+        supplier_id=order.supplier_id,
+        buyer_name=rfq.buyer_name if rfq else "",
+        supplier_name=supplier.name if supplier else "",
+        rfq_summary=rfq.description[:120] if rfq else "",
+        status=order.status,
+        created_at=order.created_at,
+        booking=booking_out(booking, session) if booking else None,
+    )
