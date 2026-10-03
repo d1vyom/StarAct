@@ -371,25 +371,66 @@ test("buyer posts a requirement, gets matched, orders and books transport", asyn
 });
 
 /* ------------------------------------------------------------------------- */
-/*  6. Workspaces                                                            */
+/*  6. Workspaces (OTP-gated)                                                */
 /* ------------------------------------------------------------------------- */
 
-test("supplier workspace shows the listing and won orders by phone", async ({ page }) => {
+/**
+ * Request an OTP via the API and return the dev-mode code (DEMO_AUTH=true
+ * returns it in the response). The suite runs against a dev backend.
+ */
+async function requestDevOtp(phone: string): Promise<string> {
+  const res = await fetch(`${API}/api/auth/request-otp`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ phone }),
+  });
+  if (!res.ok) throw new Error(`request-otp → ${res.status} ${await res.text()}`);
+  const body = (await res.json()) as { demo_code?: string };
+  if (!body.demo_code) throw new Error("DEMO_AUTH must be true in the E2E environment");
+  return body.demo_code;
+}
+
+/** Drive the OTP gate in the UI: phone → dev code → signed in. */
+async function signInThroughGate(page: import("@playwright/test").Page, phone: string) {
   await page.goto("/supplier");
-  await page.getByLabel("Registered phone number").fill(SUPPLIER_PHONE);
-  await page.getByRole("button", { name: /open workspace/i }).click();
+  await page.getByLabel("Registered phone number").fill(phone);
+  await page.getByRole("button", { name: /send code/i }).click();
+  const code = await requestDevOtp(phone);
+  await page.getByLabel("One-time code").fill(code);
+  await page.getByRole("button", { name: /verify and continue/i }).click();
+  await expect(page.getByText(/signed in as/i)).toBeVisible();
+}
+
+test("supplier workspace requires an OTP and shows the listing and won orders", async ({
+  page,
+}) => {
+  await page.goto("/supplier");
+
+  // The gate must appear before any workspace data.
+  await expect(page.getByText(/registered phone number/i)).toBeVisible();
+  await signInThroughGate(page, SUPPLIER_PHONE);
 
   await expect(page.getByText(SUPPLIER.name)).toBeVisible();
   await expect(page.getByText("Verified").first()).toBeVisible();
 
   await page.getByRole("tab", { name: /Orders/ }).click();
   await expect(page.getByText(/Order #\d+ · E2E Buyer/)).toBeVisible();
+
+  // The supplier can accept the order, which the buyer page reflects.
+  await page.getByRole("button", { name: /accept order/i }).click();
+  await expect(page.getByText(/Accepted/).first()).toBeVisible();
 });
 
-test("transport workspace shows the vehicle and its bookings by phone", async ({ page }) => {
+test("transport workspace requires an OTP and shows the vehicle and bookings", async ({
+  page,
+}) => {
   await page.goto("/transport");
   await page.getByLabel("Registered phone number").fill(TRANSPORT_PHONE);
-  await page.getByRole("button", { name: /open workspace/i }).click();
+  await page.getByRole("button", { name: /send code/i }).click();
+  const code = await requestDevOtp(TRANSPORT_PHONE);
+  await page.getByLabel("One-time code").fill(code);
+  await page.getByRole("button", { name: /verify and continue/i }).click();
+  await expect(page.getByText(/signed in as/i)).toBeVisible();
 
   await expect(page.getByText(TRANSPORT.name)).toBeVisible();
   await expect(page.getByText(/₹22\/km/)).toBeVisible();
@@ -399,9 +440,8 @@ test("transport workspace shows the vehicle and its bookings by phone", async ({
   await expect(page.getByText(/1 booking/)).toBeVisible();
 });
 
-test("unknown phone number yields an empty state, not an error page", async ({ page }) => {
-  await page.goto("/supplier");
-  await page.getByLabel("Registered phone number").fill("9000000000");
-  await page.getByRole("button", { name: /open workspace/i }).click();
-  await expect(page.getByText(/No listings found for that number/i)).toBeVisible();
+test("unknown phone yields an empty workspace, not an error page", async ({ page }) => {
+  const phone = `900000${String(Date.now()).slice(-4)}`;
+  await signInThroughGate(page, phone);
+  await expect(page.getByText(/No listings found for this number/i)).toBeVisible();
 });
