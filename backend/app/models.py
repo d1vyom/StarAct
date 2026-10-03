@@ -88,3 +88,21 @@ class OtpCode(SQLModel, table=True):
     code: str
     expires_at: datetime
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class PhoneSession(SQLModel, table=True):
+    """A proven phone identity.
+
+    Created when an OTP is verified; the raw token goes back to the client once
+    (it is stored hashed) and is presented as `X-Session-Token` thereafter.
+    Sessions expire but never expire a workspace permission early — the client
+    re-authenticates when the API returns 401.
+    """
+
+    id: int | None = Field(default=None, primary_key=True)
+    phone: str = Field(index=True)
+    token_hash: str = Field(index=True, unique=True)
+    role: str = Field(default="workspace")
+    expires_at: datetime = Field(index=True)
+    created_at: datetime = Field(default_factory=utcnow)
+    last_used_at: datetime | None = None
