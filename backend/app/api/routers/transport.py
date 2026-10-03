@@ -89,6 +89,16 @@ def create_booking(
     order = session.get(Order, payload.order_id)
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
+    # Transport is dispatched only for supplier-accepted orders. A merely
+    # "confirmed" order is still awaiting the supplier's decision.
+    if order.status not in {"accepted"}:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"This order is {order.status} — transport can be booked once "
+                "the supplier accepts it"
+            ),
+        )
     if session.exec(select(Booking).where(Booking.order_id == order.id)).first():
         raise HTTPException(status_code=409, detail="Booking already exists for this order")
     partner = session.get(TransportPartner, payload.transport_partner_id)
