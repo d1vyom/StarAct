@@ -87,6 +87,8 @@ class OrderOut(BaseModel):
     rfq_summary: str
     status: str
     created_at: datetime
+    accepted_at: datetime | None = None
+    declined_at: datetime | None = None
     booking: "BookingOut | None" = None
 
 
