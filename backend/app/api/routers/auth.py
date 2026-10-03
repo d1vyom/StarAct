@@ -97,3 +97,30 @@ def request_otp(payload: OTPRequest, session: Session = Depends(get_session)) ->
         "message": "OTP sent" if sent else "If the number is reachable, an OTP has been sent",
         "expires_in_minutes": OTP_TTL_MINUTES,
     }
+
+
+@router.post("/verify-otp", response_model=SessionInfo)
+def verify_otp(payload: OTPVerify, session: Session = Depends(get_session)) -> SessionInfo:
+    phone = normalize_phone(payload.phone)
+    row = session.exec(
+        select(OtpCode).where(OtpCode.phone == phone).order_by(OtpCode.created_at.desc())
+    ).first()
+    now = _utcnow()
+    if not row or row.code != payload.code.strip():
+        raise HTTPException(status_code=400, detail="Invalid or expired OTP")
+    if row.expires_at.replace(tzinfo=timezone.utc) < now:
+        raise HTTPException(status_code=400, detail="Invalid or expired OTP")
+
+    session.delete(row)
+
+    raw_token = secrets.token_urlsafe(32)
+    session.add(
+        PhoneSession(
+            phone=phone,
+            token_hash=_hash_token(raw_token),
+            role="workspace",
+            expires_at=now + timedelta(hours=SESSION_TTL_HOURS),
+        )
+    )
+    session.commit()
+    return SessionInfo(phone=phone, role="workspace", token=raw_token)
