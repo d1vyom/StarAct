@@ -67,6 +67,10 @@ export interface Order {
   rfq_summary: string;
   status: string;
   created_at: string;
+  accepted_at: string | null;
+  declined_at: string | null;
+  delivered_at: string | null;
+  cancelled_at: string | null;
   booking: Booking | null;
 }
 
