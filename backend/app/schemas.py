@@ -74,6 +74,10 @@ class OrderCreate(BaseModel):
     business_id: int
 
 
+class OrderStatusUpdate(BaseModel):
+    status: str
+
+
 class OrderOut(BaseModel):
     id: int
     rfq_id: int
