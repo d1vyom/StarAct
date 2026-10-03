@@ -41,6 +41,22 @@ export function PhoneGate({
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
 
+  // Restore an existing session for this tab, if still valid server-side.
+  useEffect(() => {
+    const stored = getSession();
+    if (!stored?.token) {
+      setRestoring(false);
+      return;
+    }
+    api
+      .getSessionInfo()
+      .then((info) => setLocal({ phone: info.phone, token: stored.token, createdAt: stored.createdAt }))
+      .catch(() => {
+        setSession(null);
+        setLocal(null);
+      })
+      .finally(() => setRestoring(false));
+  }, []);
 
   async function requestOtp(event: React.FormEvent) {
     event.preventDefault();
