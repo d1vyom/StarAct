@@ -419,11 +419,18 @@ async function requestDevOtp(phone: string): Promise<string> {
 }
 
 /** Drive the OTP gate in the UI: phone → dev code → signed in. */
-async function signInThroughGate(page: import("@playwright/test").Page, phone: string) {
-  await page.goto("/supplier");
+async function signInThroughGate(page: import("@playwright/test").Page, phone: string, url: string = "/supplier") {
+  await page.goto(url);
   await page.getByLabel("Registered phone number").fill(phone);
+
+  const resPromise = page.waitForResponse(res => res.url().includes('/api/auth/request-otp') && res.request().method() === 'POST');
   await page.getByRole("button", { name: /send code/i }).click();
-  const code = await requestDevOtp(phone);
+  const res = await resPromise;
+  if (!res.ok()) throw new Error(`request-otp → ${res.status()} ${await res.text()}`);
+  const body = await res.json() as { demo_code?: string };
+  if (!body.demo_code) throw new Error("DEMO_AUTH must be true in the E2E environment");
+  const code = body.demo_code;
+
   await page.getByLabel("One-time code").fill(code);
   await page.getByRole("button", { name: /verify and continue/i }).click();
   await expect(page.getByText(/signed in as/i)).toBeVisible();
@@ -454,13 +461,7 @@ test("supplier workspace requires an OTP and shows the listing and won orders", 
 test("transport workspace requires an OTP and shows the vehicle and bookings", async ({
   page,
 }) => {
-  await page.goto("/transport");
-  await page.getByLabel("Registered phone number").fill(TRANSPORT_PHONE);
-  await page.getByRole("button", { name: /send code/i }).click();
-  const code = await requestDevOtp(TRANSPORT_PHONE);
-  await page.getByLabel("One-time code").fill(code);
-  await page.getByRole("button", { name: /verify and continue/i }).click();
-  await expect(page.getByText(/signed in as/i)).toBeVisible();
+  await signInThroughGate(page, TRANSPORT_PHONE, "/transport");
 
   await expect(page.getByText(TRANSPORT.name)).toBeVisible();
   await expect(page.getByText(/₹22\/km/)).toBeVisible();
