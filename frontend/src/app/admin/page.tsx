@@ -395,7 +395,7 @@ export default function AdminPage() {
                       </td>
                       <td className="px-4 py-3 text-stone-600 dark:text-stone-300">{p.service_area}</td>
                       <td className="px-4 py-3 tabular-nums text-stone-600 dark:text-stone-300">
-                        {formatINR(p.base_fare_per_km)}/km
+                        {formatINR(Number(p.base_fare_per_km))}/km
                       </td>
                       <td className="px-4 py-3">
                         <VerifiedFleetBadge verified={p.verified} />
@@ -449,9 +449,9 @@ export default function AdminPage() {
                     </Badge>
                     {o.booking && (
                       <Badge tone="neutral">
-                        {o.booking.partner_name} Â· {formatINR(o.booking.fare)} fare Â·{" "}
+                        {o.booking.partner_name} Â· {formatINR(Number(o.booking.fare))} fare Â·{" "}
                         <span className="font-semibold text-primary-700 dark:text-primary-400">
-                          {formatINR(o.booking.commission)} commission
+                          {formatINR(Number(o.booking.commission))} commission
                         </span>
                       </Badge>
                     )}

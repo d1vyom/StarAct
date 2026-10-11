@@ -72,9 +72,15 @@ export interface Booking {
   vehicle_type: string;
   pickup_address: string;
   drop_address: string;
-  distance_km: number;
-  fare: number;
-  commission: number;
+  transport_partner_id: number;
+  distance_km: string;
+  fare: string;
+  commission: string;
+  commission_rate: string | null;
+  permitted_actions: ('accept'|'decline'|'pickup'|'deliver'|'cancel')[];
+  accepted_at?:string|null;
+  picked_up_at?:string|null;
+  delivered_at?:string|null;
   status: string;
   created_at: string;
 }
@@ -90,6 +96,7 @@ export interface Order {
   agreed_quantity: string;
   agreed_details: string;
   permitted_actions: ('accept'|'decline'|'cancel')[];
+  can_request_transport: boolean;
   buyer_name: string;
   supplier_name: string;
   rfq_summary: string;
@@ -109,7 +116,7 @@ export interface PublicTransportPartner {
   service_area: string;
   verified: boolean;
   available: boolean;
-  base_fare_per_km: number;
+  base_fare_per_km: string;
 }
 export interface TransportPartner extends PublicTransportPartner { phone: string; owner_id: string | null; }
 
@@ -234,7 +241,12 @@ async function download(path: string, filename: string): Promise<void> {
 
 export interface Inquiry { id:number; post_id:number; post_kind:'supply'|'demand'; title:string; post_business_id:number; responding_business_id:number; post_business_name:string; responding_business_name:string; your_business_id?:number; created_at:string }
 export interface InquiryMessage { id:number; inquiry_id:number; author_business_id:number; body:string; proposed_amount:string|null; proposed_quantity:string; created_at:string }
+export interface FareQuote {distance_km:string;rate:string;fare:string;commission:string;commission_rate:string;estimate:boolean}
 export const api = {
+  fleet: (params='') => get<Page<PublicTransportPartner>>(`/api/transport-partners?${params}`),
+  quoteBooking: (body:{order_id:number;transport_partner_id:number;distance_km:string}) => post<FareQuote>('/api/bookings/quote',body),
+  jobAction: (id:number,action:'accept'|'decline'|'pickup'|'deliver'|'cancel') => post<Booking>(`/api/bookings/${id}/${action}`),
+  ownJobs: (params='') => get<Page<Booking>>(`/api/workspace/jobs?${params}`),
   inquiryOrders: (id:number) => get<Order[]>(`/api/inquiries/${id}/orders`),
   confirmTrade: (id:number,body:{agreed_quantity:string;agreed_amount?:string;agreed_details:string}) => post<Order>(`/api/inquiries/${id}/orders`,body),
   ownOrders: (params='') => get<Page<Order>>(`/api/workspace/orders?${params}`),
@@ -302,7 +314,7 @@ export const api = {
     transport_partner_id: number;
     pickup_address: string;
     drop_address: string;
-    distance_km: number;
+    distance_km: string;
   }) => post<Booking>("/api/bookings", body),
 
   /* registration */

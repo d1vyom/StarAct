@@ -286,7 +286,7 @@ function SupplierOrderCard({ order, onChanged }: { order: Order; onChanged: () =
             <Truck size={12} aria-hidden />
             {order.booking.partner_name} · {vehicleLabel(order.booking.vehicle_type)}
           </span>
-          <span className="tabular-nums">Fare {formatINR(order.booking.fare)}</span>
+          <span className="tabular-nums">Fare {formatINR(Number(order.booking.fare))}</span>
         </div>
       )}
 

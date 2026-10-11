@@ -1,5 +1,6 @@
 import { test,expect } from './fixtures';
 test.use({actionTimeout:10000});
+ test.afterEach(async({page},info)=>{if(info.status==='passed'){await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:info.outputPath('review.png'),fullPage:true,animations:'disabled'});}});
 test.beforeEach(async({page},info)=>{if(info.project.name.includes('dark'))await page.addInitScript(()=>localStorage.setItem('theme','dark'));await page.route('**/api/session*',r=>r.fulfill({json:{user:{id:'11111111-1111-4111-8111-111111111111'},configured:true,csrfToken:'a'.repeat(64)}}));});
 test('controlled supplier order actions and old link compatibility',async({page})=>{
   const order={id:4,rfq_id:7,supplier_id:2,buyer_name:'Local buyer',supplier_name:'Local seller',rfq_summary:'Agreed wholesale supplies',status:'confirmed',agreed_amount:'123.40',agreed_quantity:'20 boxes',agreed_details:'Collection tomorrow',created_at:'2026-10-12T10:00:00Z',booking:null,permitted_actions:['accept','decline']};

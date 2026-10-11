@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { ThemeToggle } from './theme-toggle';
 export const NAV_LINKS = [
   { href: '/directory', label: 'Network' }, { href: '/marketplace', label: 'Marketplace' },
-  { href: '/transport', label: 'Logistics' }, { href: '/#how-it-works', label: 'How it works' },
+  { href: '/logistics', label: 'Logistics' }, { href: '/#how-it-works', label: 'How it works' },
 ];
 export function Wordmark() {
   return <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2.5" aria-label="StarAct home"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-ice dark:bg-ice dark:text-ink" aria-hidden><svg viewBox="0 0 32 32" className="h-6 w-6" fill="none"><path d="m16 2 3.4 10.6L30 16l-10.6 3.4L16 30l-3.4-10.6L2 16l10.6-3.4L16 2Z" fill="currentColor"/><circle cx="16" cy="16" r="3" className="fill-ink dark:fill-ice"/></svg></span><span className="text-xl font-semibold tracking-[-.06em]">StarAct<span className="ml-1 text-primary-600">.</span></span></Link>;

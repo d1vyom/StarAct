@@ -1,5 +1,6 @@
 import { test,expect } from './fixtures';
 test.use({actionTimeout:10000});
+ test.afterEach(async({page},info)=>{if(info.status==='passed'){await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:info.outputPath('review.png'),fullPage:true,animations:'disabled'});}});
 test.beforeEach(async({page},info)=>{if(info.project.name.includes('dark'))await page.addInitScript(()=>localStorage.setItem('theme','dark'));});
 test('controlled inquiry opens from a listing, sends proposal and survives reload',async({page})=>{
   const business={id:2,name:'Local buyer',type:'both',category:'general',verification_state:'verified',locality:'Meerut'};
@@ -25,5 +26,10 @@ test('controlled inquiry opens from a listing, sends proposal and survives reloa
   await page.reload();
   await expect(page.getByText('Please reserve twenty boxes for collection.',{exact:true})).toBeVisible();
   await expect(page.getByText('Proposed total:')).toContainText('123.4');
+  const contrast=await page.getByText('Please reserve twenty boxes for collection.',{exact:true}).evaluate(el=>{
+    const luminance=(color:string)=>{const v=(color.match(/[\d.]+/g)||[]).slice(0,3).map(Number).map(n=>{const c=n/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;});return v[0]*.2126+v[1]*.7152+v[2]*.0722;};
+    const a=luminance(getComputedStyle(el).color),b=luminance(getComputedStyle(el.closest('li')!).backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+  });
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });

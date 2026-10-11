@@ -214,6 +214,7 @@ class OrderOut(BaseModel):
     agreed_quantity: str = ''
     agreed_details: str = ''
     permitted_actions: list[str] = Field(default_factory=list)
+    can_request_transport: bool = False
     buyer_name: str
     supplier_name: str
     rfq_summary: str
@@ -245,12 +246,15 @@ class TransportPartnerPatch(WriteModel):
         return validate_mobile(value) if value is not None else value
 
 
-class BookingCreate(WriteModel):
+class BookingQuoteRequest(WriteModel):
     order_id: int
     transport_partner_id: int
+    distance_km: Decimal = Field(gt=0,le=500,max_digits=8,decimal_places=2)
+
+
+class BookingCreate(BookingQuoteRequest):
     pickup_address: str = Field(default="", max_length=500)
     drop_address: str = Field(default="", max_length=500)
-    distance_km: float = Field(gt=0, le=500)
 
 
 class BookingOut(BaseModel):
@@ -260,9 +264,17 @@ class BookingOut(BaseModel):
     vehicle_type: str
     pickup_address: str
     drop_address: str
-    distance_km: float
-    fare: float
-    commission: float
+    distance_km: str
+    fare: str
+    commission: str
+    commission_rate: str | None = None
+    transport_partner_id: int
+    permitted_actions: list[str] = Field(default_factory=list)
+    accepted_at: datetime | None = None
+    picked_up_at: datetime | None = None
+    delivered_at: datetime | None = None
+    declined_at: datetime | None = None
+    cancelled_at: datetime | None = None
     status: str
     created_at: datetime
 
@@ -274,7 +286,7 @@ class PublicTransportPartner(BaseModel):
     service_area: str
     verified: bool
     available: bool
-    base_fare_per_km: float
+    base_fare_per_km: Decimal
 
 
 class TransportPartnerOut(PublicTransportPartner):
@@ -284,7 +296,7 @@ class TransportPartnerOut(PublicTransportPartner):
     vehicle_type: str
     service_area: str
     verified: bool
-    base_fare_per_km: float
+    base_fare_per_km: Decimal
     owner_id: UUID | None
 
 

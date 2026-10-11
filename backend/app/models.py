@@ -133,11 +133,14 @@ class TransportPartner(SQLModel, table=True):
     service_area: str = Field(default="Meerut")
     verified: bool = Field(default=False)
     available: bool = Field(default=True)
-    base_fare_per_km: float = Field(default=25.0)
+    base_fare_per_km: Decimal = Field(default=Decimal('25.00'),sa_column=Column(Numeric(14,2),nullable=False))
     created_at: datetime = Field(default_factory=utcnow)
 
 
 class Booking(SQLModel, table=True):
+    __table_args__=(Index('uq_booking_active_order','order_id',unique=True,
+        postgresql_where=text("status IN ('requested','accepted','picked_up','legacy_booked')"),
+        sqlite_where=text("status IN ('requested','accepted','picked_up','legacy_booked')")),)
     id: int | None = Field(default=None, primary_key=True)
     requester_id: UUID | None = Field(default=None, index=True)
     needs_review: bool = Field(default=False)
@@ -145,9 +148,10 @@ class Booking(SQLModel, table=True):
     transport_partner_id: int = Field(foreign_key="transportpartner.id", index=True)
     pickup_address: str = Field(default="")
     drop_address: str = Field(default="")
-    distance_km: float = Field(default=0.0)
-    fare: float = Field(default=0.0)
-    commission: float = Field(default=0.0)
+    distance_km: Decimal = Field(default=Decimal('0.00'),sa_column=Column(Numeric(8,2),nullable=False))
+    fare: Decimal = Field(default=Decimal('0.00'),sa_column=Column(Numeric(14,2),nullable=False))
+    commission: Decimal = Field(default=Decimal('0.00'),sa_column=Column(Numeric(14,2),nullable=False))
+    commission_rate: Decimal | None = Field(default=None,sa_column=Column(Numeric(5,4)))
     status: str = Field(default="booked", index=True)
     accepted_at: datetime | None = None
     picked_up_at: datetime | None = None

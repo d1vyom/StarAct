@@ -2,6 +2,8 @@
 
 from functools import lru_cache
 from pathlib import Path
+from decimal import Decimal
+from pydantic import Field
 
 from dotenv import load_dotenv
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -17,7 +19,7 @@ class Settings(BaseSettings):
     allow_sqlite: bool = False
     openai_api_key: str = ""
     frontend_origin: str = "http://localhost:3000"
-    commission_rate: float = 0.10
+    commission_rate: Decimal = Field(default=Decimal('0.10'),ge=0,le=1,max_digits=5,decimal_places=4)
     demo_auth: bool = True
     admin_token: str = ""
     e2e_run_id: str = ""

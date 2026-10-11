@@ -1,0 +1,41 @@
+import { test,expect } from './fixtures';
+test.use({actionTimeout:10000});
+ test.afterEach(async({page},info)=>{if(info.status==='passed'){await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:info.outputPath('review.png'),fullPage:true,animations:'disabled'});}});
+test.beforeEach(async({page},info)=>{if(info.project.name.includes('dark'))await page.addInitScript(()=>localStorage.setItem('theme','dark'));});
+test('empty local fleet explains verified delivery without fabricated vehicles',async({page})=>{
+  await page.goto('/logistics');
+  await expect(page.getByRole('heading',{name:'The last mile. Connected.',exact:true})).toBeVisible({timeout:4000});
+  await expect(page.getByText('No verified vehicles are available yet.',{exact:true})).toBeVisible();
+});
+test('controlled request uses a server quote and manual distance',async({page})=>{
+  await page.route('**/api/session*',r=>r.fulfill({json:{user:{id:'11111111-1111-4111-8111-111111111111'},configured:true,csrfToken:'a'.repeat(64)}}));
+  const order={id:4,rfq_id:7,supplier_id:2,buyer_name:'Local buyer',supplier_name:'Local seller',rfq_summary:'Business supplies',status:'accepted',agreed_quantity:'20 boxes',created_at:'2026-10-12T10:00:00Z',booking:null,permitted_actions:['cancel'],can_request_transport:true};
+  await page.route('**/api/backend/orders/4',r=>r.fulfill({json:order}));
+  await page.route('**/api/backend/transport-partners*',r=>r.fulfill({json:{items:[{id:3,name:'Local tempo',vehicle_type:'tempo',service_area:'Meerut',verified:true,available:true,base_fare_per_km:'22.00'}],total:1,page:1,page_size:20}}));
+  await page.route('**/api/backend/bookings/quote',r=>r.fulfill({json:{distance_km:'2.50',rate:'22.00',fare:'55.00',commission:'5.50',commission_rate:'0.10',estimate:true}}));
+  let submitted:Record<string,unknown>={};
+  const booking={id:5,order_id:4,transport_partner_id:3,partner_name:'Local tempo',vehicle_type:'tempo',distance_km:'2.50',fare:'55.00',commission:'5.50',commission_rate:'0.10',status:'requested',permitted_actions:['cancel']};
+  await page.route('**/api/backend/bookings',r=>{submitted=r.request().postDataJSON();return r.fulfill({json:{...booking,...submitted}});});
+  await page.goto('/orders/4');
+  await page.getByLabel('Pickup address').fill('Supplier precise pickup address');
+  await page.getByLabel('Delivery address').fill('Buyer precise delivery address');
+  await page.getByLabel('Estimated distance').fill('2.50');
+  await page.getByRole('button',{name:'Get fare estimate',exact:true}).click();
+  await expect(page.getByText('Platform share (included):')).toContainText('5.5');
+  await page.getByRole('button',{name:'Request delivery',exact:true}).click();
+  await expect(page.getByText('Delivery request #5: requested',{exact:true})).toBeVisible();
+  expect(submitted.distance_km).toBe('2.50');expect(submitted).not.toHaveProperty('commission');expect(submitted).not.toHaveProperty('fare');
+});
+test('controlled transporter actions record pickup before delivery',async({page})=>{
+  await page.route('**/api/session*',r=>r.fulfill({json:{user:{id:'11111111-1111-4111-8111-111111111111'},configured:true,csrfToken:'a'.repeat(64)}}));
+  await page.route('**/api/backend/workspace/vehicles',r=>r.fulfill({json:{items:[{id:3,name:'Local tempo'}],total:1,page:1,page_size:20}}));
+  const job={id:5,order_id:4,transport_partner_id:3,partner_name:'Local tempo',vehicle_type:'tempo',distance_km:'2.50',fare:'55.00',commission:'5.50',commission_rate:'0.10',pickup_address:'Supplier private location',drop_address:'Buyer private location',status:'requested',permitted_actions:['accept','decline']};
+  await page.route('**/api/backend/workspace/jobs*',r=>r.fulfill({json:{items:[job],total:1,page:1,page_size:20}}));
+  for(const action of ['accept','pickup','deliver'])await page.route(`**/api/backend/bookings/5/${action}`,r=>{job.status={accept:'accepted',pickup:'picked_up',deliver:'delivered'}[action]!;job.permitted_actions=action==='accept'?['pickup']:action==='pickup'?['deliver']:[];return r.fulfill({json:job});});
+  await page.goto('/transport');
+  await page.getByRole('button',{name:'Accept job',exact:true}).click();
+  await page.getByRole('button',{name:'Record pickup',exact:true}).click();
+  await page.getByRole('button',{name:'Mark delivered',exact:true}).click();
+  await expect(page.getByText('Job status: delivered',{exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
