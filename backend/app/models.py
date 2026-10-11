@@ -80,6 +80,26 @@ class AdmissionWindow(SQLModel, table=True):
     count: int = Field(default=0)
 
 
+class Inquiry(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint('post_id', 'responding_business_id', name='uq_inquiry_post_responder'),)
+    id: int | None = Field(default=None, primary_key=True)
+    post_id: int = Field(foreign_key='rfq.id', index=True)
+    post_business_id: int = Field(foreign_key='business.id', index=True)
+    responding_business_id: int = Field(foreign_key='business.id', index=True)
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class Message(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    inquiry_id: int = Field(foreign_key='inquiry.id', index=True)
+    author_business_id: int = Field(foreign_key='business.id')
+    author_id: UUID
+    body: str
+    proposed_amount: Decimal | None = Field(default=None, sa_column=Column(Numeric(14,2)))
+    proposed_quantity: str = Field(default='')
+    created_at: datetime = Field(default_factory=utcnow)
+
+
 class Order(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     rfq_id: int = Field(foreign_key="rfq.id", index=True)

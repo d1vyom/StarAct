@@ -225,7 +225,14 @@ async function download(path: string, filename: string): Promise<void> {
 
 /* ---------------------------------- calls --------------------------------- */
 
+export interface Inquiry { id:number; post_id:number; post_kind:'supply'|'demand'; title:string; post_business_id:number; responding_business_id:number; post_business_name:string; responding_business_name:string; your_business_id?:number; created_at:string }
+export interface InquiryMessage { id:number; inquiry_id:number; author_business_id:number; body:string; proposed_amount:string|null; proposed_quantity:string; created_at:string }
 export const api = {
+  inquiries: (params='') => get<Page<Inquiry>>(`/api/inquiries?${params}`),
+  inquiry: (id:number) => get<Inquiry>(`/api/inquiries/${id}`),
+  startInquiry: (post_id:number,business_id:number,target_business_id?:number) => post<Inquiry>('/api/inquiries',{post_id,business_id,...(target_business_id?{target_business_id}:{})}),
+  messages: (id:number,page=1) => get<Page<InquiryMessage>>(`/api/inquiries/${id}/messages?page=${page}`),
+  sendMessage: (id:number,body:{body:string;proposed_amount?:string;proposed_quantity?:string}) => post<InquiryMessage>(`/api/inquiries/${id}/messages`,body),
   browserSession,
   auth: async (action: string, body: unknown = {}) => {
     const res = await browserMutation(`/auth/${action}`, body);

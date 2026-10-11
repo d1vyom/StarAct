@@ -29,6 +29,7 @@ const routes: [RegExp, Partial<Record<string, Policy>>][] = [
   [/^inquiries\/\d+$/, { GET: 'user' }],
   [/^inquiries\/\d+\/(messages|orders)$/, { GET: 'user', POST: 'user' }],
   [/^admin\/(overview|require-token|transport-partners|legacy|audit)$/, { GET: 'admin' }],
+  [/^admin\/inquiries\/\d+(\/messages)?$/, { GET: 'admin' }],
   [/^admin\/import\/template$/, { GET: 'admin' }],
   [/^admin\/import$/, { POST: 'admin' }],
   [/^admin\/import\/\d+$/, { GET: 'admin' }],

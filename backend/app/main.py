@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routers import marketplace, admin, auth, businesses, health, orders, rfq, transport, workspace
+from app.api.routers import inquiries, marketplace, admin, auth, businesses, health, orders, rfq, transport, workspace
 from app.core.config import settings
 
 
@@ -46,5 +46,6 @@ for _router in (
     admin.router,
     workspace.router,
     marketplace.router,
+    inquiries.router,
 ):
     app.include_router(_router)

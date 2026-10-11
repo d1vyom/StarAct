@@ -29,6 +29,18 @@ class WriteModel(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
+class InquiryCreate(WriteModel):
+    post_id: int
+    business_id: int
+    target_business_id: int | None = None
+
+
+class MessageCreate(WriteModel):
+    body: str = Field(min_length=1,max_length=4000)
+    proposed_amount: Decimal | None = Field(default=None,ge=0,max_digits=14,decimal_places=2)
+    proposed_quantity: str = Field(default='',max_length=120)
+
+
 class BusinessCreate(WriteModel):
     name: str = Field(min_length=2, max_length=160)
     category: str = "general"
