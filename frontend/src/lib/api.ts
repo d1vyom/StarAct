@@ -140,29 +140,6 @@ export interface ImportResult {
   errors: string[];
 }
 
-export interface SupplierWorkspace {
-  businesses: Business[];
-  orders: Order[];
-  matches: Match[];
-}
-
-export interface TransportWorkspace {
-  partners: TransportPartner[];
-  bookings: Booking[];
-}
-
-export interface SessionInfo {
-  phone: string;
-  role: string;
-  token: string | null;
-}
-
-export interface OtpRequestResult {
-  message: string;
-  demo_code?: string;
-  expires_in_minutes?: number;
-}
-
 /* --------------------------------- client --------------------------------- */
 
 export class ApiError extends Error {
@@ -173,11 +150,6 @@ export class ApiError extends Error {
     this.name = "ApiError";
   }
 }
-
-// Temporary compile compatibility for the retiring phone gate. No credential storage.
-export interface StoredSession { phone: string; token: string; createdAt: number; }
-export function getSession(): StoredSession | null { return null; }
-export function setSession(_session: StoredSession | null): void {}
 
 async function request<T>(path: string, init: RequestInit = {}, admin = false): Promise<T> {
   const headers = new Headers(init.headers);
@@ -192,7 +164,7 @@ async function request<T>(path: string, init: RequestInit = {}, admin = false): 
   try {
     res = await sessionFetch(apiPath(path), { ...init, headers });
   } catch {
-    throw new ApiError(0, "Cannot reach the StarAct API. Is the backend running on port 8000?");
+    throw new ApiError(0, "Could not reach StarAct. Please retry shortly.");
   }
 
   if (!res.ok) {
@@ -344,24 +316,12 @@ export const api = {
     service_area: string;
   }) => post<TransportPartner>("/api/transport-partners", body),
 
-  /* phone-scoped workspaces â€” gated behind the OTP session */
-  requestOtp: (phone: string) =>
-    post<OtpRequestResult>("/api/auth/request-otp", { phone }),
-  verifyOtp: (phone: string, code: string) =>
-    post<SessionInfo>("/api/auth/verify-otp", { phone, code }),
-  getSessionInfo: () => get<SessionInfo>("/api/auth/session"),
-  getSupplierWorkspace: () => get<SupplierWorkspace>("/api/supplier/workspace"),
-  getTransportWorkspace: () => get<TransportWorkspace>("/api/transport/workspace"),
-
-  /* admin â€” all send X-Admin-Token */
+  /* Team authority comes from the server cookie. */
   verifyToken: () => get<{ status: string }>("/api/admin/require-token", true),
   getAdminOverview: () => get<AdminOverview>("/api/admin/overview", true),
   listAllBusinesses: async () => (await get<Page<Business>>("/api/businesses?view=admin", true)).items,
   listAllOrders: async () => (await get<Page<Order>>("/api/orders", true)).items,
   listAllTransporters: async () => (await get<Page<TransportPartner>>("/api/admin/transport-partners", true)).items,
-  verifyBusiness: (id: number) => post<Business>(`/api/businesses/${id}/verify`, undefined, true),
-  verifyTransportPartner: (id: number) =>
-    post<TransportPartner>(`/api/admin/transport-partners/${id}/verify`, undefined, true),
   downloadTemplate: () => download("/api/admin/import/template", "staract-field-visit-template.xlsx"),
   importSpreadsheet: (file: File) => {
     const form = new FormData();

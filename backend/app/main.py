@@ -28,8 +28,8 @@ app = FastAPI(
     title="StarAct API",
     version="1.0.0",
     description=(
-        "Hyperlocal B2B marketplace and fulfillment for Meerut's paper & packaging "
-        "trade. Commission applies to the transport fee only."
+        "Meerut business network, supply/demand marketplace and local logistics. "
+        "Commission applies to the transport fee only."
     ),
     lifespan=lifespan,
 )

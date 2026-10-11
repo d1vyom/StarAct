@@ -10,21 +10,6 @@ from app.services.phone import validate_mobile
 from app.services.categories import validate_category
 
 
-class OTPRequest(BaseModel):
-    phone: str = Field(min_length=10, max_length=15)
-
-
-class OTPVerify(BaseModel):
-    phone: str
-    code: str
-
-
-class SessionInfo(BaseModel):
-    phone: str
-    role: str
-    token: str | None = None
-
-
 class WriteModel(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -320,19 +305,7 @@ class ImportResult(BaseModel):
     errors: list[str]
 
 
-class SupplierWorkspace(BaseModel):
-    businesses: list[BusinessOut]
-    orders: list[OrderOut]
-    matches: list[MatchOut]
-
-
-class TransportWorkspace(BaseModel):
-    partners: list[TransportPartnerOut]
-    bookings: list[BookingOut]
-
-
 OrderOut.model_rebuild()
-SupplierWorkspace.model_rebuild()
 
 
 class VerificationRequest(WriteModel):

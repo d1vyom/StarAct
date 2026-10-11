@@ -4,15 +4,20 @@ const { mkdtempSync, openSync, closeSync, rmSync, existsSync } = require('node:f
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
+const {snapshotFiles,restoreGeneratedFiles}=require('./e2e-files.cjs');
 
 const frontend = path.resolve(__dirname, '..');
 const backend = path.resolve(frontend, '..', 'backend');
 const output = mkdtempSync(path.join(tmpdir(), 'staract-e2e-'));
 const db = path.join(output, 'isolated.db');
 const runId = randomUUID();
+const sourceSnapshot=snapshotFiles(frontend);
+const localAuth=process.env.E2E_AUTH_URL||'';
+if(localAuth&&!['localhost','127.0.0.1','[::1]'].includes(new URL(localAuth).hostname))throw new Error('Auth integration tests require an isolated loopback provider');
 const env = { ...process.env,
   DATABASE_URL: `sqlite:///${db.replaceAll('\\', '/')}`, ALLOW_SQLITE: 'true',
-  ADMIN_TOKEN: randomUUID(), DEMO_AUTH: 'true', OPENAI_API_KEY: '', E2E_RUN_ID: runId,
+  ADMIN_TOKEN: randomUUID(), OPENAI_API_KEY: '', COMMISSION_RATE:'0.10', E2E_RUN_ID: runId,
+  SUPABASE_URL:localAuth,SUPABASE_PUBLISHABLE_KEY:process.env.E2E_AUTH_KEY||'',
   FRONTEND_ORIGIN: 'http://127.0.0.1:13000', NEXT_PUBLIC_API_URL: 'http://127.0.0.1:18000',
   APP_ORIGIN: 'http://127.0.0.1:13000', API_URL: 'http://127.0.0.1:18000',
   E2E_API_URL: 'http://127.0.0.1:18000', E2E_BASE_URL: 'http://127.0.0.1:13000',
@@ -23,7 +28,7 @@ const children = [];
 const handles = [];
 function service(command, args, cwd, label) {
   const fd = openSync(path.join(output, `${label}.log`), 'w'); handles.push(fd);
-  const child = spawn(command, args, { cwd, env, stdio: ['ignore', fd, fd], windowsHide: true });
+  const child = spawn(command, args, { cwd, env, stdio: ['ignore', fd, fd], windowsHide: true, detached:process.platform!=='win32' });
   children.push(child);
   child.closed = new Promise(resolve => child.once('close', resolve));
   child.on('error', error => console.error(`${label}: ${error.message}`));
@@ -40,14 +45,15 @@ async function ready(url, child, expectedRun) {
   }
   throw new Error(`Service did not become ready; logs: ${output}`);
 }
-async function stop() {
+async function stopOwned() {
   for (const child of children.reverse()) {
     if (!child.pid || child.exitCode !== null) continue;
     if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
-    else child.kill('SIGTERM');
+    else {try{process.kill(-child.pid,'SIGTERM');}catch(error){if(error.code!=='ESRCH')throw error;}}
   }
   await Promise.all(children.map(child => child.closed));
   for (const fd of handles) closeSync(fd);
+  restoreGeneratedFiles(frontend,runId,sourceSnapshot);
   for (const suffix of ['', '-wal', '-shm', '-journal']) {
     const target = db + suffix;
     if (path.dirname(target) !== output) throw new Error('Unexpected cleanup path');
@@ -61,6 +67,9 @@ async function stop() {
     }
   }
 }
+let stopPromise;
+function stop(){return stopPromise||=(stopOwned());}
+for(const [signal,code] of [['SIGINT',130],['SIGTERM',143]])process.once(signal,()=>{void stop().finally(()=>process.exit(code));});
 async function main() {
   console.log(`Isolated test artifacts: ${output}`);
   try {
@@ -70,7 +79,7 @@ async function main() {
     await ready(`${env.E2E_API_URL}/api/health`, api, runId);
     const web = service(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '--hostname', '127.0.0.1', '-p', '13000'], frontend, 'frontend');
     await ready(`${env.E2E_BASE_URL}/api/health`, web, runId);
-    const tests = spawn(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', ...process.argv.slice(2)], { cwd: frontend, env, stdio: 'inherit', windowsHide: true });
+    const tests = spawn(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', ...process.argv.slice(2)], { cwd: frontend, env, stdio: 'inherit', windowsHide: true, detached:process.platform!=='win32' });
     children.push(tests);
     tests.closed = new Promise(resolve => tests.once('close', resolve));
     const code = await new Promise((resolve, reject) => { tests.on('error', reject); tests.on('exit', resolve); });

@@ -16,7 +16,9 @@ from alembic.config import Config
 os.environ['DATABASE_URL'] = f"sqlite:///{Path(tempfile.gettempdir()) / ('staract-pytest-' + uuid4().hex + '.db')}"
 os.environ['ALLOW_SQLITE'] = 'true'
 os.environ['ADMIN_TOKEN'] = 'isolated-pytest-admin'
-os.environ['DEMO_AUTH'] = 'true'
+os.environ['COMMISSION_RATE'] = '0.10'
+os.environ['SUPABASE_URL'] = ''
+os.environ['SUPABASE_PUBLISHABLE_KEY'] = ''
 os.environ['OPENAI_API_KEY'] = ''
 
 from app.core.db import get_session  # noqa: E402

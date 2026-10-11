@@ -1,30 +1,45 @@
 # StarAct architecture
 
-The approved network rebuild is in progress. This document describes the running baseline and retained decisions; the approved spec and implementation plan under `docs/superpowers/` define the target behavior. All business categories in Meerut are now in scope.
+## Trust boundaries
 
-## Runtime and boundaries
+Next.js 16 / React 19 / Tailwind 3 / next-themes render public and private flows. FastAPI routers delegate to identity, authorization, matching, inquiries, orders, logistics and import services. SQLModel defines schema; Alembic alone evolves it. Startup never creates tables.
 
-Next.js 16 App Router and React 19 render routes in `frontend/src/app`; shared UI, layout and marketing components live in their own folders. Tailwind 3 and next-themes support light/dark mode. FastAPI registers focused auth, business, RFQ, order, transport and admin routers; SQLModel is the schema source, Pydantic validates API payloads, and Alembic owns schema evolution.
+Psycopg3 transaction pooling retains prepare_threshold=None. Migration targets are explicit before dotenv; percent-escaped URLs bypass ConfigParser interpolation. Application tables enable RLS and revoke Data API grants; the privileged API connection always applies application authorization.
 
-Supabase Postgres uses psycopg3 via the transaction pooler. API and migration engines share URL normalization and `prepare_threshold=None`. Do not remove this option. Migration URLs bypass ConfigParser interpolation because passwords may contain percent escapes. The existing Alembic revision `a1b2c3d4e5f6` is preserved; never edit historical migration behavior to disguise a live schema change.
+FastAPI verifies confirmed Supabase UUID identity through ES256/RS256 issuer/audience/expiry checks and bounded JWKS caching. Legacy HS256 requires explicit opt-in and remote confirmed-user validation. Editable metadata grants no permissions. Unexpired locally verified JWTs may remain valid after logout until expiry; instant stolen-token revocation is not claimed.
 
-Existing tables are Business, RFQ, Match, Order, TransportPartner, Booking, OtpCode and PhoneSession. API startup never creates or alters tables. Apply explicit Alembic upgrades before starting services. Ownership revision `c1011a000001` adds nullable owner UUIDs, locality/contact consent, availability, legacy-review markers and AdminAudit. Old booking states are flagged for reconciliation without inventing pickup or owners. Application tables enable RLS and revoke Data API grants; FastAPI uses its privileged server connection. Never migrate hosted data without selecting its target and confirming backup availability.
+Next uses request-local clients, HTTP-only PKCE/session cookies and private/no-store responses. Mutations check Origin/CSRF. The method/path-allowlisted gateway strips browser authority and forwards server-derived identity. Native Web Locks coordinate cross-tab refresh. Independent team login validates its secret before issuing a server cookie. No frontend service-role key or bearer storage.
 
-## Current API behavior and cutover
+## Domain consistency
 
-The baseline has `/api/auth/*`, `/api/businesses`, `/api/rfq`, `/api/orders`, `/api/transport-partners`, `/api/bookings`, and `/api/admin/*`. Admin access requires a separate X-Admin-Token. Legacy backend phone-session routes remain only until the managed-auth retirement task. The browser gateway now blocks them, and the old phone-gated UI awaits replacement in the onboarding/workspace tasks. They are not the approved final authorization architecture. The baseline audit documents known authorization gaps scheduled for tasks4-6 and11-12. Do not expose this intermediate branch as production.
+Nullable owner UUIDs preserve imported/legacy records without inference. Public DTOs exclude private fields; private actions check current owners. RFQ represents supply and demand. Inquiry/Message carry private negotiation. Orders snapshot terms. Partial unique indexes, locks, conditional updates and database quotas protect concurrent writes.
 
-Supabase Auth is the selected managed provider. The Next implementation now uses request-local server clients and HTTP-only chunked PKCE cookies, a same-origin allowlisted gateway, backend JWT verification, and explicit owner UUIDs. FastAPI now independently verifies ES256/RS256 tokens against the configured issuer/audience and bounded five-minute JWKS cache. Legacy HS256 requires explicit opt-in and remote confirmed-user validation; no signing secret is needed. Editable user metadata never grants roles or ownership. Locally verified unexpired JWTs can remain valid until expiry after provider logout; instant stolen-token revocation is not claimed. Phone is contact data, never proof of ownership. Existing owner-null rows require audited team assignment.
+Matching considers at most 200 candidates and returns ten matches. Matching/import jobs expose leases, errors and bounded retries; in-process BackgroundTasks are interruptible. Related-row batching keeps order/job listing queries bounded as pages grow.
 
-Matching runs in FastAPI BackgroundTasks. Embeddings are JSON text, with local hashed 512-dimensional vectors by default or OpenAI embeddings when configured. No vector column or ANN index exists, so the unused pgvector dependency and startup extension attempt have been removed. Fare rules apply commission only to transport, never trade value.
+Finite, bounded entered distances produce Decimal fare estimates. Bookings snapshot fare, commission and four-decimal commission rate; unknown historical rates remain NULL. Assigned drivers record pickup/delivery; pre-pickup trade cancellation atomically retires active delivery requests. Commission never applies to trade value.
 
-## Safe verification
+## Schema and legacy runbook
 
-Install `backend/requirements-dev.txt`; run `python -m pytest tests -q` and `python -m compileall -q app` from backend. Frontend checks are typecheck, lint and build. `npm run test:e2e:local` owns an explicit temporary SQLite database, random test admin secret and isolated loopback services; test outputs stay in the OS temporary directory. Both frontend and API run markers must match. Cleanup removes the database only after its processes close. Direct E2E invocation requires explicit harness environment values and cannot read the real local admin secret.
+Preserve baseline a1b2c3d4e5f6. Additive revisions c1011a000001 through c1011a000006 add UUID ownership/audit/privacy, posts, inquiries, trade terms, logistics and imports. Historical OtpCode/PhoneSession tables remain, with no active authority.
 
-`purge_db.py --database-url URL` is dry-run by default. Destruction requires `--execute --confirm EXACT_DATABASE_NAME`; remote targets additionally require `--allow-remote`. It does not read .env, preserves migration history, and deletes application rows in a transaction. Never use a hosted purge as a test cleanup step.
+1. Explicitly select the hosted target and obtain a restorable backup before any upgrade. Rehearse on an isolated copy with the same PostgreSQL major.
+2. Inspect legacy active-order/booking conflicts. Unique-index migrations abort with conflicting IDs rather than deleting history. Reconcile under a reviewed operator plan before retrying; never invent actors, ownership or pickup.
+3. Export the selected DATABASE_URL and run python -m alembic upgrade head from backend. Verify revision, RLS/grants and health. Startup never upgrades schema.
+4. Use audited team owner assignment/reconciliation. Unknown legacy delivery may be retired by cancellation/decline. Restoring trade requires distinct verified owned businesses and no unresolved delivery.
+5. Verify Auth redirects, confirmation, SMTP, Google, security gates and deployment permission before release.
+
+The purge script is dry-run by default and requires explicit --database-url. Execution requires --execute and --confirm EXACT_DATABASE_NAME; remote targets also require --allow-remote. It never selects .env, preserves migration history and deletes rows transactionally. Never purge hosted data for test cleanup.
+
+## Verification
+
+Pytest isolates SQLite and optional disposable local PostgreSQL selected through TEST_POSTGRES_URL. Coverage includes real concurrency and baseline/fresh migrations. The browser runner owns temporary data, random secrets, UUID markers and loopback processes. UUID-scoped Next output avoids shared-cache contamination; shutdown restores only generated source edits and removes its owned database. Generated caches remain. Never kill unrelated port owners.
+
+CI runs compile/pytest with PostgreSQL, frontend unit/type/lint/build and isolated browsers without hosted secrets. Real Auth uses loopback E2E_AUTH_URL / E2E_AUTH_KEY and disables credential-bearing artifacts. Controlled fixtures establish UI/boundary behavior only. Google consent and public SMTP require operator configuration/verification.
+
+Supabase packages are exactly pinned with committed lockfile. Selector-parser is overridden to patched 7.1.6. On 2026-10-12 production npm audit is clean; seven development advisories trace to unpatched braces <=3.0.3. Review upstream remediation before deployment; do not blindly force unrelated framework/Tailwind changes. [braces advisory](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm), [selector-parser advisory](https://github.com/advisories/GHSA-rj75-hqrm-r3gf).
 
 ## Retained historical decisions and external work
+
 
 - Keep the existing stack and no-seed policy. Business records come from registration or authorized field imports.
 - Defer Redis/Celery until measured throughput requires durable workers; in-process jobs need explicit interrupted/retry states in the rebuild.
@@ -38,11 +53,3 @@ Install `backend/requirements-dev.txt`; run `python -m pytest tests -q` and `pyt
 - Dark browser tests set next-themes localStorage because enableSystem is disabled. Light remains the default.
 
 Root and frontend Vercel guards disable Git deployment. Push reviewed task commits to the feature branch; deployment needs explicit user permission.
-
-## Browser session implementation
-
-Configure server-only APP_ORIGIN, API_URL, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in frontend/.env.local. No browser Supabase client, service-role key or signing secret is required. Existing NEXT_PUBLIC_API_URL is no longer used. Requests pass through an explicit method/path registry at /api/backend, which strips browser authority headers and validates provider identity before adding a bearer token. Backend ownership checks remain mandatory.
-
-Auth mutations require the configured Origin and a matching random CSRF cookie/header; the cookie is HTTP-only and its proof is returned by a no-store same-origin bootstrap. Credentials never appear in browser JSON or local/session storage. The admin token is validated against FastAPI before an HTTP-only cookie is issued. Admin authentication remains usable independently of Supabase outages. Browser fetches use native Web Locks to coordinate cookie refresh across tabs; real simultaneous refresh against local Auth is a release verification gate, not established by provider stubs. All auth handlers apply SSR cookie/cache headers, plus private/no-store.
-
-`npm run test:unit` runs pure/helper and route-handler tests via Playwright without a browser. Its Node react-server condition resolves the server-only marker; this is not an auth bypass. Provider stubs validate boundary handling only. Real local Auth integration and Google consent remain release gates. npm package signatures were verified after adding exactly pinned supabase-js2.117.3, ssr0.12.7 and server-only0.0.1.
