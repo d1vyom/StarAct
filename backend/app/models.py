@@ -1,6 +1,7 @@
 """StarAct core data models. Postgres (Supabase) is the primary store."""
 
 from datetime import datetime, timezone
+from uuid import UUID
 
 from sqlmodel import Field, SQLModel
 
@@ -10,14 +11,18 @@ def utcnow() -> datetime:
 
 
 class Business(SQLModel, table=True):
-    """Supplier or buyer — paper & packaging, Meerut only."""
+    """Local business; ownership is an explicit managed-account identity."""
 
     id: int | None = Field(default=None, primary_key=True)
+    owner_id: UUID | None = Field(default=None, index=True)
     name: str = Field(index=True)
     type: str = Field(default="supplier")
     category: str = Field(index=True, default="general")
     description: str = Field(default="")
     address: str = Field(default="")
+    locality: str = Field(default="")
+    city: str = Field(default="Meerut")
+    publish_contact: bool = Field(default=False)
     lat: float | None = None
     lng: float | None = None
     phone: str = Field(default="")
@@ -30,6 +35,7 @@ class Business(SQLModel, table=True):
 
 class RFQ(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
+    owner_id: UUID | None = Field(default=None, index=True)
     buyer_id: int | None = Field(default=None, foreign_key="business.id")
     buyer_name: str = Field(default="")
     # Normalized buyer phone — lets the buyer authenticate to cancel/manage.
@@ -57,6 +63,7 @@ class Order(SQLModel, table=True):
     supplier_id: int = Field(foreign_key="business.id", index=True)
     buyer_id: int | None = Field(default=None, foreign_key="business.id", index=True)
     status: str = Field(default="confirmed", index=True)
+    needs_review: bool = Field(default=False)
     created_at: datetime = Field(default_factory=utcnow)
     # Lifecycle timestamps — null until the transition happens.
     accepted_at: datetime | None = None
@@ -67,17 +74,21 @@ class Order(SQLModel, table=True):
 
 class TransportPartner(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
+    owner_id: UUID | None = Field(default=None, index=True)
     name: str = Field(index=True)
     phone: str = Field(default="")
     vehicle_type: str = Field(default="tempo", index=True)
     service_area: str = Field(default="Meerut")
     verified: bool = Field(default=False)
+    available: bool = Field(default=True)
     base_fare_per_km: float = Field(default=25.0)
     created_at: datetime = Field(default_factory=utcnow)
 
 
 class Booking(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
+    requester_id: UUID | None = Field(default=None, index=True)
+    needs_review: bool = Field(default=False)
     order_id: int = Field(foreign_key="order.id", index=True)
     transport_partner_id: int = Field(foreign_key="transportpartner.id", index=True)
     pickup_address: str = Field(default="")
@@ -86,6 +97,26 @@ class Booking(SQLModel, table=True):
     fare: float = Field(default=0.0)
     commission: float = Field(default=0.0)
     status: str = Field(default="booked", index=True)
+    accepted_at: datetime | None = None
+    picked_up_at: datetime | None = None
+    delivered_at: datetime | None = None
+    declined_at: datetime | None = None
+    cancelled_at: datetime | None = None
+    accepted_by: UUID | None = None
+    picked_up_by: UUID | None = None
+    delivered_by: UUID | None = None
+    declined_by: UUID | None = None
+    cancelled_by: UUID | None = None
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class AdminAudit(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    action: str
+    entity_type: str
+    entity_id: int = Field(index=True)
+    actor_label: str = Field(default="StarAct team")
+    reason: str
     created_at: datetime = Field(default_factory=utcnow)
 
 

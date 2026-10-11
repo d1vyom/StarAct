@@ -63,6 +63,8 @@ async function stop() {
 async function main() {
   console.log(`Isolated test artifacts: ${output}`);
   try {
+    const migration = spawnSync('python', ['-m', 'alembic', 'upgrade', 'head'], { cwd: backend, env, encoding: 'utf8', windowsHide: true });
+    if (migration.status !== 0) throw new Error(`Isolated migration failed: ${migration.stderr}`);
     const api = service('python', ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '18000'], backend, 'api');
     await ready(`${env.E2E_API_URL}/api/health`, api, runId);
     const web = service(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '--hostname', '127.0.0.1', '-p', '13000'], frontend, 'frontend');

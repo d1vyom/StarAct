@@ -30,6 +30,8 @@ team imports a spreadsheet after field visits, then verifies listings by phone.
 cd backend
 pip install -r requirements.txt
 cp .env.example .env                 # fill in DATABASE_URL and ADMIN_TOKEN
+# Explicitly export DATABASE_URL from your selected safe development target first
+python -m alembic upgrade head
 python -m uvicorn app.main:app --reload --port 8000    # API docs: /docs
 
 # 2. Frontend
@@ -102,7 +104,7 @@ frontend/e2e/        # Playwright suite
 cd backend  && python -m compileall -q app
 cd frontend && npm run typecheck && npm run lint && npm run build
 
-# Database migrations (edit models first, then)
+# Database migrations (explicit process DATABASE_URL; never assumed .env target)
 cd backend && alembic revision --autogenerate -m "..." && alembic upgrade head
 
 # E2E — creates isolated services/database and removes test data automatically

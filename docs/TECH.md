@@ -6,9 +6,9 @@ The approved network rebuild is in progress. This document describes the running
 
 Next.js 16 App Router and React 19 render routes in `frontend/src/app`; shared UI, layout and marketing components live in their own folders. Tailwind 3 and next-themes support light/dark mode. FastAPI registers focused auth, business, RFQ, order, transport and admin routers; SQLModel is the schema source, Pydantic validates API payloads, and Alembic owns schema evolution.
 
-Supabase Postgres uses psycopg3 via the transaction pooler. API and migration engines share URL normalization and `prepare_threshold=None`. Do not remove this option. Migration URLs bypass ConfigParser interpolation because passwords may contain percent escapes. Alembic revision `a1b2c3d4e5f6` is preserved; never edit historical migration behavior to disguise a live schema change.
+Supabase Postgres uses psycopg3 via the transaction pooler. API and migration engines share URL normalization and `prepare_threshold=None`. Do not remove this option. Migration URLs bypass ConfigParser interpolation because passwords may contain percent escapes. The existing Alembic revision `a1b2c3d4e5f6` is preserved; never edit historical migration behavior to disguise a live schema change.
 
-Existing tables are Business, RFQ, Match, Order, TransportPartner, Booking, OtpCode and PhoneSession. The baseline startup still creates missing tables; the ownership task replaces this with explicit Alembic upgrades. Never migrate hosted data without selecting its target and confirming backup availability.
+Existing tables are Business, RFQ, Match, Order, TransportPartner, Booking, OtpCode and PhoneSession. API startup never creates or alters tables. Apply explicit Alembic upgrades before starting services. Ownership revision `c1011a000001` adds nullable owner UUIDs, locality/contact consent, availability, legacy-review markers and AdminAudit. Old booking states are flagged for reconciliation without inventing pickup or owners. Application tables enable RLS and revoke Data API grants; FastAPI uses its privileged server connection. Never migrate hosted data without selecting its target and confirming backup availability.
 
 ## Current API behavior and cutover
 

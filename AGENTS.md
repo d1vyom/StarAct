@@ -66,6 +66,7 @@ future prompts can reference them. The repo `opencode.json` already declares all
 # Backend — needs DATABASE_URL + ADMIN_TOKEN in backend/.env (or ALLOW_SQLITE=true offline)
 cd backend
 pip install -r requirements.txt
+python -m alembic upgrade head  # explicit process DATABASE_URL required
 python -m uvicorn app.main:app --reload --port 8000     # docs: /docs
 python scripts/purge_db.py --database-url sqlite:///EXPLICIT_TEST.db  # explicit dry run
 
@@ -180,7 +181,7 @@ frontend/
   `X-Session-Token` header) — see `app/api/routers/auth.py`. Throttled: 3 codes/15 min/phone.
 - Alembic is the schema-change path: edit `models.py`, then
   `alembic revision --autogenerate` + review + `upgrade head`. The live DB is stamped at the
-  baseline; `metadata.create_all` still runs on lifespan as a safety net for brand-new tables.
+  baseline (historical observation). API startup no longer mutates schema. Ownership revision c1011a000001 is verified on disposable SQLite/PostgreSQL; hosted migration has not been run. Export DATABASE_URL explicitly before Alembic; hosted upgrades also require reviewed backup_reference and allow_remote options.
 
 ## 10. Edit log
 

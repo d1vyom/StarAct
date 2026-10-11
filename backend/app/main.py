@@ -1,7 +1,7 @@
 """StarAct API — FastAPI entrypoint (Supabase Postgres).
 
 Routes live in `app/api/routers/`. This file only wires the app together:
-CORS, lifespan (table creation), and router registration.
+CORS, lifespan, and router registration. Alembic owns schema changes.
 """
 
 from contextlib import asynccontextmanager
@@ -11,12 +11,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routers import admin, auth, businesses, health, orders, rfq, transport
 from app.core.config import settings
-from app.core.db import create_db_and_tables
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    create_db_and_tables()
     yield
 
 

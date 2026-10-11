@@ -2,7 +2,7 @@
 
 from collections.abc import Generator
 
-from sqlmodel import Session, SQLModel, create_engine
+from sqlmodel import Session, create_engine
 
 from app.core.config import settings
 
@@ -52,13 +52,6 @@ def _get_engine():
     if engine is None:
         engine = get_engine()
     return engine
-
-
-def create_db_and_tables() -> None:
-    from app import models  # noqa: F401 — register tables
-
-    eng = _get_engine()
-    SQLModel.metadata.create_all(eng)
 
 
 def get_session() -> Generator[Session, None, None]:
