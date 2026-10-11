@@ -30,6 +30,11 @@ export interface OwnedBusiness extends PublicBusiness {
   publish_contact: boolean;
 }
 export type Business = OwnedBusiness;
+export interface BusinessInput {
+  name: string; phone: string; type: 'supplier' | 'buyer' | 'both'; category: string;
+  description: string; address: string; locality: string; city: 'Meerut'; gst_number: string;
+  publish_contact: boolean; lat: number | null; lng: number | null;
+}
 
 export interface Match {
   id: number;
@@ -265,15 +270,9 @@ export const api = {
   }) => post<Booking>("/api/bookings", body),
 
   /* registration */
-  registerBusiness: (body: {
-    name: string;
-    phone: string;
-    type: "supplier" | "buyer";
-    category: string;
-    description: string;
-    address: string;
-    gst_number: string;
-  }) => post<Business>("/api/businesses", body),
+  registerBusiness: (body: BusinessInput) => post<Business>("/api/businesses", body),
+  editBusiness: (id: number, body: Partial<BusinessInput>) => request<Business>(`/api/businesses/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  editVehicle: (id: number, body: {name?: string; phone?: string; vehicle_type?: string; available?: boolean}) => request<TransportPartner>(`/api/transport-partners/${id}`, {method: 'PATCH', body: JSON.stringify(body)}),
   registerTransporter: (body: {
     name: string;
     phone: string;

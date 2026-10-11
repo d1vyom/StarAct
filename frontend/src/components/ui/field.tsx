@@ -66,7 +66,7 @@ export function Field({
     <div className={className}>
       <Label htmlFor={htmlFor}>
         {label}
-        {required && <span className="ml-0.5 text-red-500">*</span>}
+        {required && <span aria-hidden="true" className="ml-0.5 text-red-500">*</span>}
       </Label>
       <div className="mt-1.5">{children}</div>
       {hint && <p className="mt-1.5 text-xs text-stone-500 dark:text-stone-400">{hint}</p>}
