@@ -28,8 +28,14 @@ from app.models import OtpCode, PhoneSession
 from app.schemas import OTPRequest, OTPVerify, SessionInfo
 from app.services.phone import normalize_phone
 from app.services.sms import get_sms_sender
+from app.api.deps import require_user
+from app.services.identity import Principal
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+@router.get('/me')
+def managed_identity(principal: Principal = Depends(require_user)):
+    return {'user_id': str(principal.user_id)}
 
 OTP_TTL_MINUTES = 10
 SESSION_TTL_HOURS = 12

@@ -4,8 +4,15 @@ from fastapi import Header, HTTPException
 
 from app.core.config import settings
 from app.core.db import get_session
+from app.services.identity import Principal, verify_access_token
 
 __all__ = ["get_session", "require_admin", "assert_admin"]
+
+
+def require_user(authorization: str | None = Header(default=None)) -> Principal:
+    if not authorization or not authorization.startswith('Bearer '):
+        raise HTTPException(status_code=401, detail='Sign in to continue')
+    return verify_access_token(authorization[7:])
 
 
 def assert_admin(token: str | None) -> None:
