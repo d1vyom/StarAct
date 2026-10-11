@@ -1,0 +1,22 @@
+import {test,expect,ADMIN_TOKEN} from './fixtures';
+import {randomUUID} from 'node:crypto';
+test.use({actionTimeout:10000});
+test.beforeEach(async({page},info)=>{if(info.project.name.includes('dark'))await page.addInitScript(()=>localStorage.setItem('theme','dark'));});
+test('real team cookie protects imports and audited business review',async({page},info)=>{
+ await page.goto('/admin');await page.getByLabel('Admin token').fill(ADMIN_TOKEN);await page.getByRole('button',{name:'Open team workspace'}).click();
+ await expect(page.getByRole('heading',{name:'Network operations.'})).toBeVisible();
+ expect((await page.context().cookies()).find(c=>c.name==='staract-admin')?.httpOnly).toBe(true);
+ await page.getByRole('button',{name:'Imports',exact:true}).click();
+ const name=`Field visit ${randomUUID().slice(0,8)}`;
+ await page.getByLabel('Field-visit spreadsheet').setInputFiles({name:'field.csv',mimeType:'text/csv',buffer:Buffer.from(`name,type,category,phone,locality,verification_state\n${name},both,general,9876543210,Meerut,unverified\n`)});
+ await page.getByRole('button',{name:'Start import'}).click();await expect(page.getByText('Import succeeded',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Business review',exact:true}).click();
+ const card=page.getByRole('article',{name});await expect(card).toBeVisible();
+ await card.getByLabel('Review reason').fill('Field identity reviewed by team');await card.getByRole('button',{name:'Mark verified',exact:true}).click();
+ await expect(card.getByText('Verified',{exact:true})).toBeVisible();
+ await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:info.outputPath('admin.png'),fullPage:true,animations:'disabled'});
+ await page.getByRole('button',{name:'Activity',exact:true}).click();await expect(page.getByText('Field identity reviewed by team').first()).toBeVisible();
+ await page.getByRole('button',{name:'Orders',exact:true}).click();await expect(page.getByText('No orders yet.',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Legacy review',exact:true}).click();await expect(page.getByText('No unresolved bookings in this view.')).toBeVisible();
+ await page.getByRole('button',{name:'Sign out of team'}).click();await expect(page.getByLabel('Admin token')).toBeVisible();
+});

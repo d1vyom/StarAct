@@ -6,7 +6,7 @@ from app.api.deps import assert_admin, require_admin, require_user
 from app.api.serializers import business_out, public_business_out, page_rows, order_out
 from app.core.db import get_session
 from app.models import Business, Order
-from app.schemas import BusinessCreate, BusinessPatch, BusinessOut, PublicBusiness
+from app.schemas import VerificationRequest, BusinessCreate, BusinessPatch, BusinessOut, PublicBusiness
 from app.services.authorization import require_owned_business
 from app.services.categories import CATEGORIES
 from app.services.identity import Principal
@@ -81,12 +81,10 @@ def edit_business(business_id: int, payload: BusinessPatch, background: Backgrou
 
 
 @router.post('/api/businesses/{business_id}/verify', response_model=BusinessOut, dependencies=[Depends(require_admin)])
-def verify_business(business_id: int, background: BackgroundTasks, session: Session = Depends(get_session)):
-    row = session.get(Business, business_id)
-    if not row: raise HTTPException(404, 'Business not found')
-    row.verification_state = 'contacted' if row.verification_state == 'verified' else 'verified'
-    session.add(row); session.commit(); session.refresh(row)
-    if row.type in {'supplier', 'both'} and row.verification_state == 'verified': background.add_task(generate_business_embedding, row.id)
+def verify_business(business_id: int, payload: VerificationRequest, background: BackgroundTasks, session: Session = Depends(get_session)):
+    from app.api.routers.admin import verify_record
+    row=verify_record(session,Business,business_id,payload)
+    if row.type in {'supplier','both'} and payload.verified: background.add_task(generate_business_embedding,row.id)
     return business_out(row)
 
 

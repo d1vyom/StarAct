@@ -1,0 +1,9 @@
+"use client";
+import {useEffect,useState} from 'react';
+import {api,type AuditEntry,type Order,type Page} from '@/lib/api';
+import {Button,Card,EmptyState,ErrorNote,LoadingBlock} from '@/components/ui';
+export function Oversight({activity=false}:{activity?:boolean}){
+ const [data,setData]=useState<Page<Order|AuditEntry>|null>(null),[error,setError]=useState(''),[page,setPage]=useState(1);
+ useEffect(()=>{let active=true;setData(null);setError('');(activity?api.audit(page):api.adminOrders(page)).then(d=>{if(active)setData(d);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[activity,page]);
+ return error?<ErrorNote>{error} Refresh operations to retry.</ErrorNote>:!data?<LoadingBlock/>:!data.items.length?<EmptyState title={activity?'No recorded team actions yet.':'No orders yet.'}/>:<><ul className="space-y-4">{data.items.map(r=><li key={r.id}><Card className="p-6">{'action' in r?<><p className="eyebrow">{r.action} · {r.entity_type} #{r.entity_id}</p><p className="my-3 whitespace-pre-wrap break-words text-sm">{r.reason}</p><p className="text-xs text-muted">{r.actor_label} · {new Date(r.created_at).toLocaleString('en-IN')}</p></>:<><p className="eyebrow">Order #{r.id} · {r.status.replaceAll('_',' ')}</p><h2 className="my-3 break-words text-lg font-medium">{r.buyer_name} ↔ {r.supplier_name}</h2><p className="break-words text-sm text-muted">{r.rfq_summary}</p>{r.booking&&<p className="mt-3 text-sm">Delivery #{r.booking.id} · {r.booking.status} · {r.booking.partner_name}</p>}</>}</Card></li>)}</ul><nav aria-label="Oversight pages" className="mt-6 flex justify-between"><Button variant="outline" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</Button><Button variant="outline" disabled={page*data.page_size>=data.total} onClick={()=>setPage(p=>p+1)}>Next</Button></nav></>;
+}

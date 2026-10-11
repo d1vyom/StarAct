@@ -243,7 +243,21 @@ export interface Inquiry { id:number; post_id:number; post_kind:'supply'|'demand
 export interface InquiryMessage { id:number; inquiry_id:number; author_business_id:number; body:string; proposed_amount:string|null; proposed_quantity:string; created_at:string }
 export interface FareQuote {distance_km:string;rate:string;fare:string;commission:string;commission_rate:string;estimate:boolean}
 export interface WorkspaceOverview {businesses:number;vehicles:number;posts:number;inquiries:number;buy_orders:number;sell_orders:number;jobs:number;pending_businesses:number;pending_vehicles:number}
+export interface ImportJob {job_id:number;status:'queued'|'running'|'succeeded'|'failed'|'interrupted';attempts:number;result:ImportResult|null;error:string|null;can_retry:boolean}
+export interface LegacyRecord {id:number;status:string;needs_review:boolean;order_id?:number;buyer_id?:number;supplier_id?:number;fare?:string}
+export interface AuditEntry {id:number;action:string;entity_type:string;entity_id:number;actor_label:string;reason:string;created_at:string}
 export const api = {
+  audit: (page=1) => get<Page<AuditEntry>>(`/api/admin/audit?page=${page}`),
+  adminOrders: (page=1) => get<Page<Order>>(`/api/orders?page=${page}`),
+  adminBusinesses: (params='') => get<Page<Business>>(`/api/businesses?view=admin&${params}`),
+  adminVehicles: (params='') => get<Page<TransportPartner>>(`/api/admin/transport-partners?${params}`),
+  reviewEntity: (kind:'businesses'|'transport-partners',id:number,verified:boolean,reason:string) => post(`/api/admin/${kind}/${id}/verify`,{verified,reason}),
+  assignOwner: (kind:'businesses'|'transport-partners',id:number,owner_id:string,reason:string) => post(`/api/admin/${kind}/${id}/owner`,{owner_id,reason}),
+  importJob: (id:number) => get<ImportJob>(`/api/admin/import/${id}`),
+  retryImport: (id:number) => post<{job_id:number}>(`/api/admin/import/${id}/retry`),
+  legacy: (page=1) => get<{orders:Page<LegacyRecord>;bookings:Page<LegacyRecord>}>(`/api/admin/legacy?page=${page}`),
+  reconcile: (kind:'orders'|'bookings',id:number,status:string,reason:string) => post(`/api/admin/legacy/${kind}/${id}`,{status,reason}),
+
   overview: () => get<WorkspaceOverview>('/api/workspace/overview'),
   fleet: (params='') => get<Page<PublicTransportPartner>>(`/api/transport-partners?${params}`),
   quoteBooking: (body:{order_id:number;transport_partner_id:number;distance_km:string}) => post<FareQuote>('/api/bookings/quote',body),
@@ -344,7 +358,7 @@ export const api = {
   getAdminOverview: () => get<AdminOverview>("/api/admin/overview", true),
   listAllBusinesses: async () => (await get<Page<Business>>("/api/businesses?view=admin", true)).items,
   listAllOrders: async () => (await get<Page<Order>>("/api/orders", true)).items,
-  listAllTransporters: () => get<TransportPartner[]>("/api/admin/transport-partners", true),
+  listAllTransporters: async () => (await get<Page<TransportPartner>>("/api/admin/transport-partners", true)).items,
   verifyBusiness: (id: number) => post<Business>(`/api/businesses/${id}/verify`, undefined, true),
   verifyTransportPartner: (id: number) =>
     post<TransportPartner>(`/api/admin/transport-partners/${id}/verify`, undefined, true),
@@ -352,7 +366,7 @@ export const api = {
   importSpreadsheet: (file: File) => {
     const form = new FormData();
     form.append("file", file);
-    return request<ImportResult>("/api/admin/import", { method: "POST", body: form }, true);
+    return request<{job_id:number}>("/api/admin/import", { method: "POST", body: form }, true);
   },
 };
 

@@ -15,6 +15,12 @@ from app.core.config import settings
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    from app.services.imports import recover_imports
+    from app.core.db import _get_engine
+    from sqlmodel import Session
+    from sqlalchemy import inspect
+    if inspect(_get_engine()).has_table("importjob"):
+        with Session(_get_engine()) as session: recover_imports(session)
     yield
 
 

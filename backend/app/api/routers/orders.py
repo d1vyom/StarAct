@@ -69,7 +69,7 @@ def participant_orders(role:str=Query('all',pattern='^(all|buy|sell)$'),page:int
 
 @router.get('/api/orders', dependencies=[Depends(require_admin)])
 def list_orders(page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100), session: Session = Depends(get_session)):
-    return page_rows(session, select(Order).order_by(Order.created_at.desc(), Order.id.desc()), page, page_size, lambda row: order_out(row, session))
+    return page_rows(session, select(Order).order_by(Order.created_at.desc(), Order.id.desc()), page, page_size, None, many=lambda rows:order_outputs(rows,session))
 
 
 @router.get('/api/orders/{order_id}', response_model=OrderOut)

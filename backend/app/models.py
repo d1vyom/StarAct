@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 from uuid import UUID
 from decimal import Decimal
-from sqlalchemy import Column, Numeric, UniqueConstraint, Index, text
+from sqlalchemy import Column, LargeBinary, Numeric, UniqueConstraint, Index, text
 
 from sqlmodel import Field, SQLModel
 
@@ -17,6 +17,7 @@ class Business(SQLModel, table=True):
 
     id: int | None = Field(default=None, primary_key=True)
     owner_id: UUID | None = Field(default=None, index=True)
+    import_key: str | None = Field(default=None, index=True, unique=True)
     name: str = Field(index=True)
     type: str = Field(default="supplier")
     category: str = Field(index=True, default="general")
@@ -127,6 +128,7 @@ class Order(SQLModel, table=True):
 class TransportPartner(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     owner_id: UUID | None = Field(default=None, index=True)
+    import_key: str | None = Field(default=None, index=True, unique=True)
     name: str = Field(index=True)
     phone: str = Field(default="")
     vehicle_type: str = Field(default="tempo", index=True)
@@ -200,3 +202,16 @@ class PhoneSession(SQLModel, table=True):
     expires_at: datetime = Field(index=True)
     created_at: datetime = Field(default_factory=utcnow)
     last_used_at: datetime | None = None
+
+
+class ImportJob(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    filename: str
+    data: bytes | None = Field(default=None, sa_column=Column(LargeBinary))
+    status: str = Field(default='queued', index=True)
+    attempts: int = Field(default=0)
+    result: str | None = None
+    error: str | None = None
+    created_at: datetime = Field(default_factory=utcnow)
+    started_at: datetime | None = None
+    finished_at: datetime | None = None

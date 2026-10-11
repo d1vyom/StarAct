@@ -333,3 +333,13 @@ class TransportWorkspace(BaseModel):
 
 OrderOut.model_rebuild()
 SupplierWorkspace.model_rebuild()
+
+
+class VerificationRequest(WriteModel):
+    verified: bool
+    reason: str = Field(min_length=5,max_length=1000)
+
+
+class ReconciliationRequest(WriteModel):
+    status: Literal['confirmed','accepted','cancelled','declined']
+    reason: str = Field(min_length=5,max_length=1000)
