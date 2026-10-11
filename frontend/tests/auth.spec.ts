@@ -1,0 +1,107 @@
+import { test, expect } from '@playwright/test';
+import { NextRequest, NextResponse } from 'next/server';
+import { safeReturnPath, guardMutation } from '../src/lib/auth/csrf';
+import { createAuthClient, sessionCookieOptions } from '../src/lib/auth/server';
+import { POST as authAction } from '../src/app/auth/[action]/route';
+import { GET as callback } from '../src/app/auth/callback/route';
+import { GET as sessionHandler } from '../src/app/api/session/route';
+
+const realFetch = global.fetch;
+const csrf = 'a'.repeat(64);
+const user = { id: 'f37069e6-20cd-4e8c-a12a-0cc57b4c0a7f', email: 'isolated@example.test', email_confirmed_at: '2026-10-12T00:00:00Z', aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: { description: 'x'.repeat(6000) }, created_at: '2026-10-12T00:00:00Z' };
+const jwt = `${Buffer.from(JSON.stringify({ alg: 'HS256' })).toString('base64url')}.${Buffer.from(JSON.stringify({ sub: user.id, exp: Math.floor(Date.now()/1000)+3600, iat: Math.floor(Date.now()/1000) })).toString('base64url')}.test-signature`;
+function actionRequest(body: Record<string, unknown> = { email: user.email, password: 'isolated-password' }, cookie = '') {
+  return new NextRequest('https://staract.test/auth/sign-in', { method: 'POST', headers: { origin: 'https://staract.test', 'content-type': 'application/json', cookie: `staract-csrf=${csrf}; ${cookie}`, 'x-csrf-token': csrf }, body: JSON.stringify(body) });
+}
+test.afterEach(() => { global.fetch = realFetch; });
+
+test.beforeEach(() => { process.env.APP_ORIGIN = 'https://staract.test'; });
+
+test('unsafe return destinations cannot leave the app', () => {
+  for (const path of ['//evil.test', '/\\evil.test', 'https://evil.test', '/%2f%2fevil.test', '/%5cevil.test', '/%252f%252fevil.test', '/\nevil.test']) {
+    expect(safeReturnPath(path)).toBe('/workspace');
+  }
+  expect(safeReturnPath('/workspace?tab=orders')).toBe('/workspace?tab=orders');
+});
+
+test('mutations require both configured origin and matching csrf proof', () => {
+  const token = 'a'.repeat(64);
+  const headers = { origin: 'https://staract.test', cookie: `staract-csrf=${token}`, 'x-csrf-token': token };
+  expect(() => guardMutation(new Request('https://staract.test/api/session', { method: 'POST', headers }))).not.toThrow();
+  for (const change of [{ origin: 'https://evil.test' }, { 'x-csrf-token': '' }, { cookie: '' }, { origin: '' }, { 'x-csrf-token': 'b'.repeat(64) }]) {
+    expect(() => guardMutation(new Request('https://staract.test/api/session', { method: 'POST', headers: { ...headers, ...change } }))).toThrow();
+  }
+});
+
+test('session cookies are http-only, host-scoped, Lax and secure on https', () => {
+  expect(sessionCookieOptions()).toMatchObject({ httpOnly: true, secure: true, sameSite: 'lax', path: '/' });
+  expect(sessionCookieOptions()).not.toHaveProperty('domain');
+});
+
+test('two requests create isolated clients rather than sharing session state', () => {
+  process.env.SUPABASE_URL = 'https://project.test';
+  process.env.SUPABASE_PUBLISHABLE_KEY = 'public-test-key';
+  const a = createAuthClient(new NextRequest('https://staract.test'), new NextResponse());
+  const b = createAuthClient(new NextRequest('https://staract.test'), new NextResponse());
+  expect(a).not.toBe(b);
+});
+
+test('successful password sign-in writes chunked http-only cookies, never JSON credentials', async () => {
+  process.env.SUPABASE_URL = 'https://project.test'; process.env.SUPABASE_PUBLISHABLE_KEY = 'public-test-key';
+  global.fetch = async () => Response.json({ user, access_token: jwt, refresh_token: 'private-refresh-test', expires_in: 3600, token_type: 'bearer' });
+  const response = await authAction(actionRequest(), { params: Promise.resolve({ action: 'sign-in' }) });
+  expect(response.status).toBe(200);
+  const body = JSON.stringify(await response.json());
+  expect(body).not.toContain(jwt); expect(body).not.toContain('private-refresh-test'); expect(body).not.toContain('access_token');
+  const cookies = response.cookies.getAll();
+  expect(cookies.length).toBeGreaterThan(1);
+  expect(cookies.every(cookie => cookie.httpOnly && cookie.secure && cookie.sameSite === 'lax' && cookie.path === '/')).toBe(true);
+  expect(response.headers.get('cache-control')).toBe('private, no-store');
+});
+
+test('provider outage returns a controlled recoverable error', async () => {
+  process.env.SUPABASE_URL = 'https://project.test'; process.env.SUPABASE_PUBLISHABLE_KEY = 'public-test-key';
+  global.fetch = async () => Response.json({ message: 'private provider error' }, { status: 503 });
+  const response = await authAction(actionRequest(), { params: Promise.resolve({ action: 'sign-in' }) });
+  expect(response.status).toBe(503);
+  expect(JSON.stringify(await response.json())).not.toContain('private provider error');
+});
+
+test('callback without a valid PKCE verifier cannot create a session', async () => {
+  process.env.SUPABASE_URL = 'https://project.test'; process.env.SUPABASE_PUBLISHABLE_KEY = 'public-test-key';
+  global.fetch = async () => Response.json({ message: 'invalid verifier', error_code: 'bad_code_verifier' }, { status: 400 });
+  const response = await callback(new NextRequest('https://staract.test/auth/callback?code=invalid&next=//evil.test'));
+  expect(response.status).toBe(400);
+  expect(response.headers.get('location')).toBeNull();
+});
+
+test('CSRF bootstrap works independently of identity provider availability', async () => {
+  global.fetch = async () => { throw new Error('Provider must not be called'); };
+  const response = await sessionHandler(new NextRequest('https://staract.test/api/session?csrf=1'));
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ csrfToken: expect.stringMatching(/^[a-f0-9]{64}$/) });
+  expect(response.cookies.get('staract-csrf')?.httpOnly).toBe(true);
+});
+
+test('auth body size is bounded before provider calls', async () => {
+  global.fetch = async () => { throw new Error('Provider must not be called'); };
+  const response = await authAction(actionRequest({ email: 'x'.repeat(18000), password: 'isolated-password' }), { params: Promise.resolve({ action: 'sign-in' }) });
+  expect(response.status).toBe(413);
+});
+
+test('local sign-out clears chunked session cookies after provider revocation', async () => {
+  process.env.SUPABASE_URL = 'https://project.test'; process.env.SUPABASE_PUBLISHABLE_KEY = 'public-test-key';
+  global.fetch = async () => Response.json({ user, access_token: jwt, refresh_token: 'private-refresh-test', expires_in: 3600, token_type: 'bearer' });
+  const signedIn = await authAction(actionRequest(), { params: Promise.resolve({ action: 'sign-in' }) });
+  const cookie = signedIn.cookies.getAll().map(item => `${item.name}=${item.value}`).join('; ');
+  let revoked = false;
+  global.fetch = async (input) => {
+    expect(String(input)).toContain('/auth/v1/logout?scope=local');
+    revoked = true;
+    return new Response(null, { status: 204 });
+  };
+  const response = await authAction(actionRequest({}, cookie), { params: Promise.resolve({ action: 'sign-out' }) });
+  expect(response.status).toBe(200); expect(revoked).toBe(true);
+  expect(response.cookies.getAll().filter(item => item.name.startsWith('staract-auth')).every(item => item.maxAge === 0)).toBe(true);
+  expect(await response.json()).toEqual({ user: null });
+});

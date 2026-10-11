@@ -1,15 +1,8 @@
-/**
- * API client for the StarAct backend.
- *
- * Admin routes need the shared `X-Admin-Token`. It is held in sessionStorage by
- * the /admin screen (never a build-time env var, never a cookie) so it is scoped
- * to the current browser tab and cleared when the tab closes.
- */
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-
-const ADMIN_TOKEN_KEY = "staract.adminToken";
-const SESSION_KEY = "staract.session";
+/** Same-origin client. Session credentials are owned by server-only handlers. */
+import { browserSession, browserMutation, browserCsrf, sessionFetch } from './browser-session';
+export type { BrowserSession } from './browser-session';
+const API_URL = '/api/backend';
+const apiPath = (path: string) => API_URL + path.replace(/^\/api/, '');
 
 /* ---------------------------------- types --------------------------------- */
 
@@ -138,58 +131,23 @@ export class ApiError extends Error {
   }
 }
 
-export function getAdminToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return window.sessionStorage.getItem(ADMIN_TOKEN_KEY);
-}
-
-export function setAdminToken(token: string | null): void {
-  if (typeof window === "undefined") return;
-  if (token) window.sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
-  else window.sessionStorage.removeItem(ADMIN_TOKEN_KEY);
-}
-
-/* ------------------------- workspace phone session ------------------------ */
-
-export interface StoredSession {
-  phone: string;
-  token: string;
-  createdAt: number;
-}
-
-export function getSession(): StoredSession | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.sessionStorage.getItem(SESSION_KEY);
-    return raw ? (JSON.parse(raw) as StoredSession) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function setSession(session: StoredSession | null): void {
-  if (typeof window === "undefined") return;
-  if (session) window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  else window.sessionStorage.removeItem(SESSION_KEY);
-}
+// Temporary compile compatibility for the retiring phone gate. No credential storage.
+export interface StoredSession { phone: string; token: string; createdAt: number; }
+export function getSession(): StoredSession | null { return null; }
+export function setSession(_session: StoredSession | null): void {}
 
 async function request<T>(path: string, init: RequestInit = {}, admin = false): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body && !(init.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
-  if (admin) {
-    const token = getAdminToken();
-    if (token) headers.set("X-Admin-Token", token);
+  void admin; // Authority comes from HTTP-only server cookies, never a browser header.
+  if (!['GET', 'HEAD'].includes(init.method || 'GET')) {
+    headers.set('X-CSRF-Token', await browserCsrf());
   }
-  const session = getSession();
-  if (session?.token) {
-    headers.set("X-Session-Token", session.token);
-  }
-
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init, headers });
+    res = await sessionFetch(apiPath(path), { ...init, headers });
   } catch {
     throw new ApiError(0, "Cannot reach the StarAct API. Is the backend running on port 8000?");
   }
@@ -220,11 +178,7 @@ function post<T>(path: string, body?: unknown, admin = false): Promise<T> {
 
 /** Download a binary admin asset (the field-visit .xlsx template). */
 async function download(path: string, filename: string): Promise<void> {
-  const token = getAdminToken();
-  const res = await fetch(`${API_URL}${path}`, {
-    cache: "no-store",
-    headers: token ? { "X-Admin-Token": token } : undefined,
-  });
+  const res = await sessionFetch(apiPath(path));
   if (!res.ok) {
     const detail = await res.json().catch(() => ({}));
     throw new ApiError(res.status, detail?.detail || `Download failed (${res.status})`);
@@ -243,6 +197,26 @@ async function download(path: string, filename: string): Promise<void> {
 /* ---------------------------------- calls --------------------------------- */
 
 export const api = {
+  browserSession,
+  auth: async (action: string, body: unknown = {}) => {
+    const res = await browserMutation(`/auth/${action}`, body);
+    const data = await res.json();
+    if (!res.ok) throw new ApiError(res.status, data.detail || 'Account request failed');
+    return data as { ok?: boolean; next?: string; message?: string; url?: string };
+  },
+  adminSession: async () => {
+    const res = await sessionFetch('/api/admin/session');
+    if (!res.ok) throw new ApiError(res.status, 'Team session unavailable');
+    return res.json() as Promise<{ authenticated: boolean }>;
+  },
+  adminSignIn: async (token: string) => {
+    const res = await browserMutation('/api/admin/session', { token });
+    if (!res.ok) throw new ApiError(res.status, 'Team token rejected or service unavailable');
+  },
+  adminSignOut: async () => {
+    const res = await browserMutation('/api/admin/session', {}, 'DELETE');
+    if (!res.ok) throw new ApiError(res.status, 'Could not end team session. Retry.');
+  },
   /* public */
   listBusinesses: () => get<Business[]>("/api/businesses"),
   submitRFQ: (body: {
@@ -290,7 +264,7 @@ export const api = {
     service_area: string;
   }) => post<TransportPartner>("/api/transport-partners", body),
 
-  /* phone-scoped workspaces — gated behind the OTP session */
+  /* phone-scoped workspaces â€” gated behind the OTP session */
   requestOtp: (phone: string) =>
     post<OtpRequestResult>("/api/auth/request-otp", { phone }),
   verifyOtp: (phone: string, code: string) =>
@@ -299,7 +273,7 @@ export const api = {
   getSupplierWorkspace: () => get<SupplierWorkspace>("/api/supplier/workspace"),
   getTransportWorkspace: () => get<TransportWorkspace>("/api/transport/workspace"),
 
-  /* admin — all send X-Admin-Token */
+  /* admin â€” all send X-Admin-Token */
   verifyToken: () => get<{ status: string }>("/api/admin/require-token", true),
   getAdminOverview: () => get<AdminOverview>("/api/admin/overview", true),
   listAllBusinesses: () => get<Business[]>("/api/businesses?view=admin", true),

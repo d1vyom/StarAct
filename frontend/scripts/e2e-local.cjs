@@ -14,6 +14,7 @@ const env = { ...process.env,
   DATABASE_URL: `sqlite:///${db.replaceAll('\\', '/')}`, ALLOW_SQLITE: 'true',
   ADMIN_TOKEN: randomUUID(), DEMO_AUTH: 'true', OPENAI_API_KEY: '', E2E_RUN_ID: runId,
   FRONTEND_ORIGIN: 'http://127.0.0.1:13000', NEXT_PUBLIC_API_URL: 'http://127.0.0.1:18000',
+  APP_ORIGIN: 'http://127.0.0.1:13000', API_URL: 'http://127.0.0.1:18000',
   E2E_API_URL: 'http://127.0.0.1:18000', E2E_BASE_URL: 'http://127.0.0.1:13000',
   E2E_OUTPUT_DIR: path.join(output, 'results'),
 };

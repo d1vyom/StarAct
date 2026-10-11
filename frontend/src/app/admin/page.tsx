@@ -17,8 +17,6 @@ import {
 import {
   api,
   ApiError,
-  getAdminToken,
-  setAdminToken,
   type AdminOverview,
   type Business,
   type ImportResult,
@@ -69,13 +67,12 @@ export default function AdminPage() {
   const verifyToken = useCallback(async (candidate: string) => {
     setChecking(true);
     setAuthError("");
-    setAdminToken(candidate || null);
     try {
-      await api.verifyToken();
+      await api.adminSignIn(candidate);
+      setToken("");
       setAuthed(true);
       return true;
     } catch (e) {
-      setAdminToken(null);
       setAuthed(false);
       setAuthError(
         e instanceof ApiError && e.status === 401
@@ -88,14 +85,9 @@ export default function AdminPage() {
     }
   }, []);
 
-  // Restore a token already held in this tab's sessionStorage.
   useEffect(() => {
-    const stored = getAdminToken();
-    if (stored) {
-      setToken(stored);
-      void verifyToken(stored);
-    }
-  }, [verifyToken]);
+    void api.adminSession().then(session => setAuthed(session.authenticated)).catch(() => setAuthed(false));
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -123,8 +115,9 @@ export default function AdminPage() {
     if (authed) void load();
   }, [authed, load]);
 
-  function signOut() {
-    setAdminToken(null);
+  async function signOut() {
+    try { await api.adminSignOut(); }
+    catch { setError("Could not end team session. Retry sign-out."); return; }
     setAuthed(false);
     setToken("");
     setOverview(null);
@@ -221,7 +214,7 @@ export default function AdminPage() {
               </Field>
               <ErrorNote>{authError}</ErrorNote>
               <Button type="submit" className="w-full" disabled={checking || token.trim().length === 0}>
-                {checking ? "Checking…" : "Sign in"}
+                {checking ? "Checkingâ€¦" : "Sign in"}
               </Button>
             </form>
           </Card>
@@ -236,25 +229,25 @@ export default function AdminPage() {
     {
       icon: Building2,
       label: "Businesses",
-      value: overview ? `${overview.verified} / ${overview.total_businesses} verified` : "—",
+      value: overview ? `${overview.verified} / ${overview.total_businesses} verified` : "â€”",
     },
     {
       icon: Truck,
       label: "Fleet",
       value: overview
         ? `${overview.verified_transporters} / ${overview.total_transporters} verified`
-        : "—",
+        : "â€”",
     },
-    { icon: ClipboardList, label: "RFQs posted", value: overview ? String(overview.total_rfqs) : "—" },
+    { icon: ClipboardList, label: "RFQs posted", value: overview ? String(overview.total_rfqs) : "â€”" },
     {
       icon: Truck,
       label: "Orders / bookings",
-      value: overview ? `${overview.total_orders} / ${overview.total_bookings}` : "—",
+      value: overview ? `${overview.total_orders} / ${overview.total_bookings}` : "â€”",
     },
     {
       icon: IndianRupee,
       label: "Commission earned",
-      value: overview ? formatINR(overview.total_commission) : "—",
+      value: overview ? formatINR(overview.total_commission) : "â€”",
     },
   ];
 
@@ -326,7 +319,7 @@ export default function AdminPage() {
                       <td className="px-4 py-3">
                         <p className="font-medium text-stone-900 dark:text-white">{b.name}</p>
                         <p className="text-xs text-stone-500 dark:text-stone-400">
-                          {b.type} · {b.address || "No address"}
+                          {b.type} Â· {b.address || "No address"}
                         </p>
                       </td>
                       <td className="px-4 py-3 text-stone-600 dark:text-stone-300">
@@ -349,7 +342,7 @@ export default function AdminPage() {
                           disabled={busyId === `b-${b.id}`}
                         >
                           {busyId === `b-${b.id}`
-                            ? "…"
+                            ? "â€¦"
                             : b.verification_state === "verified"
                               ? "Un-verify"
                               : "Verify"}
@@ -414,7 +407,7 @@ export default function AdminPage() {
                           onClick={() => void toggleTransporter(p)}
                           disabled={busyId === `t-${p.id}`}
                         >
-                          {busyId === `t-${p.id}` ? "…" : p.verified ? "Un-verify" : "Verify"}
+                          {busyId === `t-${p.id}` ? "â€¦" : p.verified ? "Un-verify" : "Verify"}
                         </Button>
                       </td>
                     </tr>
@@ -441,10 +434,10 @@ export default function AdminPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-semibold text-stone-900 dark:text-white">
-                      Order #{o.id} · {o.supplier_name}
+                      Order #{o.id} Â· {o.supplier_name}
                     </p>
                     <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-                      Buyer {o.buyer_name} · {formatDate(o.created_at)}
+                      Buyer {o.buyer_name} Â· {formatDate(o.created_at)}
                     </p>
                     <p className="mt-1.5 line-clamp-2 text-sm text-stone-600 dark:text-stone-300">
                       {o.rfq_summary}
@@ -456,7 +449,7 @@ export default function AdminPage() {
                     </Badge>
                     {o.booking && (
                       <Badge tone="neutral">
-                        {o.booking.partner_name} · {formatINR(o.booking.fare)} fare ·{" "}
+                        {o.booking.partner_name} Â· {formatINR(o.booking.fare)} fare Â·{" "}
                         <span className="font-semibold text-primary-700 dark:text-primary-400">
                           {formatINR(o.booking.commission)} commission
                         </span>
@@ -476,8 +469,8 @@ export default function AdminPage() {
           <Card className="p-6">
             <h2 className="font-bold text-stone-900 dark:text-white">1. Download the template</h2>
             <p className="mt-1.5 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
-              The workbook has two sheets — <strong>Businesses</strong> and{" "}
-              <strong>Transporters</strong> — with header rows only. Fill it in during your field
+              The workbook has two sheets â€” <strong>Businesses</strong> and{" "}
+              <strong>Transporters</strong> â€” with header rows only. Fill it in during your field
               visits. Never store filled copies in the repository.
             </p>
             <Button className="mt-4" variant="outline" onClick={() => void downloadTemplate()}>
@@ -515,7 +508,7 @@ export default function AdminPage() {
                 <code className="rounded bg-stone-100 px-1 py-0.5 dark:bg-stone-800">verified</code>.
               </p>
               <p className="mt-3 text-xs leading-relaxed text-stone-500 dark:text-stone-400">
-                Rows are matched on the <strong>normalized phone number</strong> — re-uploading the
+                Rows are matched on the <strong>normalized phone number</strong> â€” re-uploading the
                 same sheet updates existing rows instead of creating duplicates. Anything without an
                 explicit <code className="dark:bg-stone-800">verified</code> stays unverified.
               </p>
@@ -551,7 +544,7 @@ export default function AdminPage() {
             >
               {importing ? (
                 <>
-                  <Loader2 className="animate-spin" size={16} aria-hidden /> Importing…
+                  <Loader2 className="animate-spin" size={16} aria-hidden /> Importingâ€¦
                 </>
               ) : (
                 <>
@@ -565,7 +558,7 @@ export default function AdminPage() {
             {importResult && (
               <div className="mt-4 space-y-3">
                 <SuccessNote>
-                  Import complete — {importResult.businesses_created} businesses created,{" "}
+                  Import complete â€” {importResult.businesses_created} businesses created,{" "}
                   {importResult.businesses_updated} updated, {importResult.transporters_created}{" "}
                   transport partners created, {importResult.transporters_updated} updated.
                 </SuccessNote>
