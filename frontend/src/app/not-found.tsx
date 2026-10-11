@@ -1,0 +1,2 @@
+import Link from 'next/link';
+export default function NotFound() { return <div className="container-page py-24"><p className="eyebrow">404 / Page unavailable</p><h1 className="section-title mt-5">A connection worth finding.</h1><p className="mt-4 text-muted">This page may have moved. Explore the network to find your next opportunity.</p><Link href="/" className="action-link mt-8">Back to StarAct</Link></div>; }

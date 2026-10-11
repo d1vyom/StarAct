@@ -6,10 +6,12 @@
 
 :root {
   color-scheme: light;
+  --canvas: #f7f7f2; --surface: #ffffff; --muted: #566171; --border: #d1d5db;
 }
 
 .dark {
   color-scheme: dark;
+  --canvas: #071629; --surface: #13243a; --muted: #b8c3d1; --border: #314359;
 }
 
 body {
@@ -18,7 +20,7 @@ body {
 
 @layer components {
   .container-page {
-    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+    @apply mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8;
   }
 }
 
@@ -45,20 +47,16 @@ body {
 .animate-rise-3 { animation-delay: 0.2s; }
 .animate-rise-4 { animation-delay: 0.28s; }
 
-/* Soft radial grid backdrop for the hero. */
-.hero-grid {
-  background-image:
-    linear-gradient(to right, rgb(15 118 110 / 0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(15 118 110 / 0.07) 1px, transparent 1px);
-  background-size: 28px 28px;
-  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 55%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 55%, transparent 100%);
+/* Glass uses a solid, readable base when backdrop filters are unavailable. */
+.glass-header { background: var(--surface); }
+@supports (backdrop-filter: blur(16px)) {
+  .glass-header { background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(16px); }
 }
-
-.dark .hero-grid {
-  background-image:
-    linear-gradient(to right, rgb(45 212 191 / 0.09) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(45 212 191 / 0.09) 1px, transparent 1px);
+.hero-stage { background-image: radial-gradient(ellipse at 95% 20%, #24415c 0%, transparent 58%); }
+@layer components {
+  .action-link { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-stone-800 dark:bg-ice dark:text-ink dark:hover:bg-white; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[.16em] text-muted; }
+  .section-title { @apply text-3xl font-medium leading-[1.12] tracking-[-.05em] sm:text-5xl; }
 }
 
 /* ---------------------------------------------------------------- a11y ---- */

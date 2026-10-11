@@ -7,7 +7,7 @@ const COLUMNS = [
     title: "Buy",
     links: [
       { href: "/rfq", label: "Post a requirement" },
-      { href: "/directory", label: "Supplier directory" },
+      { href: "/directory", label: "Business network" },
     ],
   },
   {
@@ -28,8 +28,7 @@ export function SiteFooter() {
           <div className="lg:col-span-2">
             <Wordmark />
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-stone-600 dark:text-stone-300">
-              Hyperlocal B2B marketplace and fulfillment for Meerut&apos;s paper &amp; packaging
-              trade. Businesses register, get verified, and trade with local suppliers and
+              The local business network, marketplace and delivery ecosystem for Meerut. Businesses register, get verified, and trade with local suppliers and
               transport partners.
             </p>
             <p className="mt-4 flex items-start gap-2 text-sm text-stone-600 dark:text-stone-300">
@@ -51,7 +50,7 @@ export function SiteFooter() {
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="text-sm text-stone-600 underline-offset-4 hover:text-primary-700 hover:underline dark:text-stone-400 dark:hover:text-primary-400"
+                      className="inline-flex min-h-11 items-center text-sm text-stone-600 underline-offset-4 hover:text-primary-700 hover:underline dark:text-stone-400 dark:hover:text-primary-400"
                     >
                       {link.label}
                     </Link>
@@ -64,8 +63,7 @@ export function SiteFooter() {
 
         <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-stone-200 pt-6 text-xs text-stone-500 sm:flex-row dark:border-stone-800 dark:text-stone-400">
           <p>
-            <span className="font-semibold text-stone-700 dark:text-stone-300">StarAct</span> · Paper &amp;
-            Packaging · Meerut
+            <span className="font-semibold text-stone-700 dark:text-stone-300">StarAct</span> · Local connections · Meerut
           </p>
           {/* Team area stays out of the public header. */}
           <Link

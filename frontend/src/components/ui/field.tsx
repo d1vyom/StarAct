@@ -7,15 +7,15 @@ import type {
 } from "react";
 
 const FIELD_BASE =
-  "w-full rounded-lg border bg-white text-sm text-stone-900 transition-colors " +
-  "placeholder:text-stone-400 " +
+  "w-full rounded-xl border border-stone-300 bg-white text-sm text-stone-900 transition-colors " +
+  "placeholder:text-stone-500 " +
   "focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100 " +
   "disabled:cursor-not-allowed disabled:bg-stone-50 disabled:text-stone-500 " +
   "dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:placeholder:text-stone-500 " +
   "dark:focus:ring-primary-900/60 dark:disabled:bg-stone-800/50 dark:disabled:text-stone-500";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(FIELD_BASE, "h-10 px-3", className)} {...props} />;
+  return <input className={cn(FIELD_BASE, "h-11 px-3", className)} {...props} />;
 }
 
 export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
@@ -23,7 +23,7 @@ export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectE
     <select
       className={cn(
         FIELD_BASE,
-        "h-10 cursor-pointer px-3",
+        "h-11 cursor-pointer px-3",
         // native select arrows are invisible on dark backgrounds in some engines
         "dark:[&>option]:bg-stone-900 dark:[&>option]:text-stone-100",
         className

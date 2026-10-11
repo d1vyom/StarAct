@@ -9,7 +9,7 @@ type Size = "sm" | "md" | "lg";
 const VARIANTS: Record<Variant, string> = {
   primary:
     "bg-primary-600 text-white shadow-sm hover:bg-primary-700 active:bg-primary-800 " +
-    "dark:bg-primary-500 dark:text-stone-950 dark:hover:bg-primary-400 dark:active:bg-primary-300",
+    "dark:bg-primary-500 dark:text-white dark:hover:bg-primary-400 dark:active:bg-primary-300",
   outline:
     "border border-stone-300 bg-white text-stone-700 hover:border-stone-400 hover:bg-stone-50 " +
     "dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-800",
@@ -25,8 +25,8 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 const SIZES: Record<Size, string> = {
-  sm: "h-9 gap-1.5 px-3 text-sm",
-  md: "h-10 gap-2 px-4 text-sm",
+  sm: "h-11 gap-1.5 px-3 text-sm",
+  md: "h-11 gap-2 px-4 text-sm",
   lg: "h-12 gap-2 px-6 text-base",
 };
 
@@ -46,7 +46,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center rounded-lg font-medium transition-colors",
+        "inline-flex items-center justify-center rounded-xl font-medium transition-colors",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white",
         "disabled:pointer-events-none disabled:opacity-50 active:scale-[0.99]",
         "dark:focus-visible:ring-offset-stone-950",

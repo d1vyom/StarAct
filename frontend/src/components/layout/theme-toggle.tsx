@@ -12,7 +12,7 @@ export function ThemeToggle({ className }: { className?: string }) {
 
   // Avoid a hydration mismatch — the server cannot know the active theme.
   if (!mounted) {
-    return <span className={`h-9 w-9 ${className ?? ""}`} aria-hidden />;
+    return <span className={`h-11 w-11 ${className ?? ""}`} aria-hidden />;
   }
 
   const dark = theme === "dark";
@@ -23,7 +23,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       aria-pressed={dark}
       className={
-        "flex h-9 w-9 items-center justify-center rounded-lg text-stone-600 transition-colors hover:bg-stone-100 " +
+        "flex h-11 w-11 items-center justify-center rounded-lg text-stone-600 transition-colors hover:bg-stone-100 " +
         "dark:text-stone-400 dark:hover:bg-stone-800 " +
         (className ?? "")
       }

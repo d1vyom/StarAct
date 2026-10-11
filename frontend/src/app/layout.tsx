@@ -11,11 +11,11 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "StarAct — Paper & Packaging Trade, Meerut",
+    default: "StarAct — Meerut’s Local Business Network",
     template: "%s · StarAct",
   },
   description:
-    "Hyperlocal B2B marketplace and fulfillment for Meerut's paper and packaging industry. Post a requirement, get matched with verified suppliers, book local transport.",
+    "Discover verified Meerut businesses, post supply and demand, agree orders and connect with local transporters.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
