@@ -3,6 +3,20 @@
 > Read this first. It points to specs, stack, commands, and conventions.
 > Keep it current: when stack or flows change, update the matching section below.
 
+## Active rebuild direction — 2026-10-11
+
+The user now requests **all business categories in Meerut**, superseding the paper-only
+scope below. Keep Supabase Postgres and migrate authentication to **Supabase Auth**.
+The current application has not implemented this migration yet. Review the proposed
+design at `docs/superpowers/specs/2026-10-11-staract-network-design.md` and the baseline
+at `docs/audits/2026-10-11-baseline.md` before implementation. Use Superpowers specification
+and TDD workflows, Ponytail simplification, and Codex Security review.
+
+Do not deploy to Vercel without explicit user permission. Root and frontend `vercel.json`
+disable automatic Git deployments while changes are committed and pushed for review.
+Never run the current `purge_db.py` against an assumed test target: it reads backend/.env
+directly and can select the live database despite process-environment overrides.
+
 ## 1. Project snapshot
 
 StarAct is a hyperlocal B2B marketplace + fulfillment platform for the **paper & packaging**
