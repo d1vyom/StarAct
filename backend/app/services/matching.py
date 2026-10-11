@@ -14,6 +14,4 @@ def reason_for(rfq_text: str, supplier: Business) -> str:
     parts = [f"{cat} specialist in Meerut"]
     if hits:
         parts.append(f"matches: {', '.join(sorted(set(h.strip('.,') for h in hits)))[:60]}")
-    if supplier.gst_number:
-        parts.append("GST registered")
     return " · ".join(parts)

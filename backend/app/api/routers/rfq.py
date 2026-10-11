@@ -6,9 +6,10 @@ from app.api.serializers import public_business_out
 from app.core.db import get_session
 from app.services.authorization import require_owned_business, require_owned_rfq, require_verified_business
 from app.services.identity import Principal
-from app.models import Business, Match, RFQ
+from app.models import Business, Match, RFQ, utcnow
 from app.schemas import MatchOut, RFQCreate, RFQOut
 from app.tasks import generate_rfq_embedding_and_matches
+from app.services.admission import consume_quota
 
 router = APIRouter(tags=['rfq'])
 
@@ -21,7 +22,9 @@ def rfq_out(row):
 def submit_rfq(payload: RFQCreate, background: BackgroundTasks, principal: Principal = Depends(require_user), session: Session = Depends(get_session)):
     buyer = require_owned_business(session, payload.buyer_id, principal)
     require_verified_business(buyer, 'buyer')
-    row = RFQ(**payload.model_dump(), owner_id=principal.user_id, buyer_name=buyer.name, phone=buyer.phone, status='pending')
+    consume_quota(session,principal.user_id,'post',20,3600)
+    row = RFQ(**payload.model_dump(), business_id=buyer.id, title=payload.description[:160], locality=buyer.locality,
+        owner_id=principal.user_id, buyer_name=buyer.name, phone=buyer.phone, status='matching', matching_started_at=utcnow())
     session.add(row); session.commit(); session.refresh(row)
     background.add_task(generate_rfq_embedding_and_matches, row.id)
     return rfq_out(row)

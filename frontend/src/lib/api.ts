@@ -35,6 +35,18 @@ export interface BusinessInput {
   description: string; address: string; locality: string; city: 'Meerut'; gst_number: string;
   publish_contact: boolean; lat: number | null; lng: number | null;
 }
+export interface MarketplacePost {
+  id: number; kind: 'supply' | 'demand'; title: string; description: string;
+  quantity: string; unit: string; category: string; visibility: 'private' | 'public';
+  locality: string; indicative_price: string | null; availability: string;
+  post_state: 'open' | 'closed'; created_at: string; business: PublicBusiness | null;
+  owner_id?: string; business_id?: number; status?: string; matching_error?: string | null;
+}
+export interface PostInput {
+  business_id: number; kind: 'supply' | 'demand'; title: string; description: string;
+  quantity: string; unit: string; category: string; visibility: 'private' | 'public';
+  locality: string; indicative_price: string | null; availability: string;
+}
 
 export interface Match {
   id: number;
@@ -241,6 +253,13 @@ export const api = {
   ownBusinesses: () => get<Page<OwnedBusiness>>("/api/workspace/businesses"),
   ownVehicles: () => get<Page<TransportPartner>>("/api/workspace/vehicles"),
   categories: () => get<{key: string; label: string}[]>("/api/categories"),
+  posts: (params = '') => get<Page<MarketplacePost>>(`/api/posts?${params}`),
+  ownPosts: (params = '') => get<Page<MarketplacePost>>(`/api/workspace/posts?${params}`),
+  getPost: (id: number) => get<MarketplacePost>(`/api/posts/${id}`),
+  createPost: (body: PostInput) => post<MarketplacePost>('/api/posts', body),
+  editPost: (id: number, body: Partial<Omit<PostInput,'business_id'|'kind'>> & {post_state?: 'open'|'closed'}) => request<MarketplacePost>(`/api/posts/${id}`, {method: 'PATCH', body: JSON.stringify(body)}),
+  postMatches: (id: number) => get<Match[]>(`/api/posts/${id}/matches`),
+  rematch: (id: number) => post<MarketplacePost>(`/api/posts/${id}/rematch`),
   submitRFQ: (body: {
     description: string;
     quantity: string;

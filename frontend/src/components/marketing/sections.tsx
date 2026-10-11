@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowUpRight, Building2, MessagesSquare, Truck } from 'lucide-react';
 const steps = [
   { icon: Building2, title: 'Your next connection is closer.', body: 'Find team-verified businesses across Meerut. Discover their products, services and local expertise.', link: '/directory', cta: 'Explore the network' },
-  { icon: MessagesSquare, title: 'Turn a need into an opportunity.', body: 'Post supply or demand. Connect privately, agree the details and turn conversations into orders.', link: '/rfq', cta: 'Visit the marketplace' },
+  { icon: MessagesSquare, title: 'Turn a need into an opportunity.', body: 'Post supply or demand. Connect privately, agree the details and turn conversations into orders.', link: '/marketplace', cta: 'Visit the marketplace' },
   { icon: Truck, title: 'Go the last mile, together.', body: 'Request a local vehicle for your accepted order. Follow the job from acceptance to delivery.', link: '/transport', cta: 'Explore local logistics' },
 ];
 export function Personas() {

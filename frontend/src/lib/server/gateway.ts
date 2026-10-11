@@ -4,7 +4,7 @@ import { boundedBody, errorResponse, guardMutation, HttpError, privateResponse }
 import { createAuthClient, verifiedSession } from '../auth/server';
 
 export const ADMIN_COOKIE = 'staract-admin';
-type Policy = 'public' | 'user' | 'admin';
+type Policy = 'public' | 'optional' | 'user' | 'admin';
 const routes: [RegExp, Partial<Record<string, Policy>>][] = [
   [/^(health|categories|transport\/vehicle-types)$/, { GET: 'public' }],
   [/^businesses$/, { GET: 'public', POST: 'user' }],
@@ -22,7 +22,7 @@ const routes: [RegExp, Partial<Record<string, Policy>>][] = [
   [/^transport\/quote$/, { POST: 'user' }],
   [/^workspace\/(overview|businesses|vehicles|posts|inquiries|orders|jobs)$/, { GET: 'user' }],
   [/^posts$/, { GET: 'public', POST: 'user' }],
-  [/^posts\/\d+$/, { GET: 'public', PATCH: 'user' }],
+  [/^posts\/\d+$/, { GET: 'optional', PATCH: 'user' }],
   [/^posts\/\d+\/matches$/, { GET: 'user' }],
   [/^posts\/\d+\/rematch$/, { POST: 'user' }],
   [/^inquiries$/, { GET: 'user', POST: 'user' }],
@@ -60,10 +60,10 @@ export async function forwardApi(request: NextRequest, path: string[]): Promise<
       const token = request.cookies.get(ADMIN_COOKIE)?.value;
       if (!token) throw new HttpError(401, 'Team sign-in required');
       headers.set('X-Admin-Token', token);
-    } else if (policy === 'user') {
+    } else if (policy === 'user' || (policy === 'optional' && request.cookies.getAll().some(cookie => cookie.name.startsWith('staract-auth')))) {
       const session = await verifiedSession(createAuthClient(request, cookies));
-      if (!session) throw new HttpError(401, 'Sign in to continue');
-      headers.set('Authorization', `Bearer ${session.accessToken}`);
+      if (!session && policy === 'user') throw new HttpError(401, 'Sign in to continue');
+      if (session) headers.set('Authorization', `Bearer ${session.accessToken}`);
     }
     let body: Uint8Array | undefined;
     if (!['GET', 'HEAD'].includes(request.method)) {

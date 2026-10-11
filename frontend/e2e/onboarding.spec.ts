@@ -4,6 +4,7 @@ test.beforeEach(async ({ page }, info) => {
   if (info.project.name.includes('dark')) await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
 });
 test.afterEach(async ({ page }, info) => {
+  await page.evaluate(() => window.scrollTo(0,0));
   if (info.status === 'passed') await page.screenshot({ path: info.outputPath('onboarding.png'), fullPage: true, animations: 'disabled' });
 });
 const session = { user: { id: '11111111-1111-4111-8111-111111111111', email: 'owner@example.test' }, configured: true, csrfToken: 'a'.repeat(64) };

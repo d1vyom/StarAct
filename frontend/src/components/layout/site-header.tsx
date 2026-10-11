@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from './theme-toggle';
 export const NAV_LINKS = [
-  { href: '/directory', label: 'Network' }, { href: '/rfq', label: 'Marketplace' },
+  { href: '/directory', label: 'Network' }, { href: '/marketplace', label: 'Marketplace' },
   { href: '/transport', label: 'Logistics' }, { href: '/#how-it-works', label: 'How it works' },
 ];
 export function Wordmark() {

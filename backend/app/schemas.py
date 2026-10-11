@@ -3,6 +3,7 @@
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
+from decimal import Decimal
 
 from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
 from app.services.phone import validate_mobile
@@ -112,6 +113,38 @@ class RFQCreate(WriteModel):
     quantity: str = Field(default="", max_length=120)
     category: str = "general"
     _category = field_validator('category')(validate_category)
+
+
+class PostCreate(WriteModel):
+    business_id: int
+    kind: Literal['supply', 'demand']
+    title: str = Field(min_length=5, max_length=160)
+    description: str = Field(min_length=10, max_length=2000)
+    quantity: str = Field(min_length=1, max_length=120)
+    unit: str = Field(min_length=1, max_length=40)
+    category: str = 'general'
+    visibility: Literal['private', 'public'] = 'private'
+    locality: str = Field(min_length=2, max_length=120)
+    indicative_price: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
+    availability: str = Field(default='', max_length=160)
+    _category = field_validator('category')(validate_category)
+
+
+class PostPatch(WriteModel):
+    title: str | None = Field(default=None, min_length=5, max_length=160)
+    description: str | None = Field(default=None, min_length=10, max_length=2000)
+    quantity: str | None = Field(default=None, min_length=1, max_length=120)
+    unit: str | None = Field(default=None, min_length=1, max_length=40)
+    category: str | None = None
+    visibility: Literal['private', 'public'] | None = None
+    locality: str | None = Field(default=None, min_length=2, max_length=120)
+    indicative_price: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
+    availability: str | None = Field(default=None, max_length=160)
+    post_state: Literal['open', 'closed'] | None = None
+    @field_validator('category')
+    @classmethod
+    def valid_category(cls, value):
+        return validate_category(value) if value is not None else value
 
 
 class MatchOut(BaseModel):

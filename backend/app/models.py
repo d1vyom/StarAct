@@ -2,6 +2,8 @@
 
 from datetime import datetime, timezone
 from uuid import UUID
+from decimal import Decimal
+from sqlalchemy import Column, Numeric, UniqueConstraint, Index
 
 from sqlmodel import Field, SQLModel
 
@@ -34,11 +36,23 @@ class Business(SQLModel, table=True):
 
 
 class RFQ(SQLModel, table=True):
+    __table_args__ = (Index('ix_rfq_public_kind_category', 'visibility', 'post_state', 'kind', 'category'),)
     id: int | None = Field(default=None, primary_key=True)
     owner_id: UUID | None = Field(default=None, index=True)
+    business_id: int | None = Field(default=None, foreign_key='business.id', index=True)
+    kind: str = Field(default='demand')
+    title: str = Field(default='')
+    visibility: str = Field(default='private')
+    locality: str = Field(default='')
+    unit: str = Field(default='')
+    indicative_price: Decimal | None = Field(default=None, sa_column=Column(Numeric(14, 2)))
+    availability: str = Field(default='')
+    post_state: str = Field(default='open')
+    matching_error: str | None = None
+    matching_started_at: datetime | None = None
     buyer_id: int | None = Field(default=None, foreign_key="business.id")
     buyer_name: str = Field(default="")
-    # Normalized buyer phone — lets the buyer authenticate to cancel/manage.
+    # Historical contact only; phone never grants access.
     phone: str = Field(default="")
     description: str = Field(default="")
     quantity: str = Field(default="")
@@ -55,6 +69,15 @@ class Match(SQLModel, table=True):
     score: float = Field(default=0.0)
     reason: str = Field(default="")
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class AdmissionWindow(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint('user_id', 'action', 'window_start', name='uq_admission_window'),)
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: UUID
+    action: str
+    window_start: int
+    count: int = Field(default=0)
 
 
 class Order(SQLModel, table=True):

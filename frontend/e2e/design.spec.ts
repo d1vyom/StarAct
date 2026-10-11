@@ -36,3 +36,20 @@ test('reduced motion and unavailable routes provide useful content', async ({ pa
   await expect(page.getByRole('heading', { name: 'A connection worth finding.' })).toBeVisible({ timeout: 5000 });
   await expect(page.getByRole('link', { name: 'Back to StarAct' })).toBeVisible();
 });
+
+test('primary account action stays readable in both themes and on hover', async ({ page }) => {
+  await page.goto('/sign-in');
+  const button=page.getByRole('button',{name:'Sign in',exact:true});
+  for (const hover of [false,true]) {
+    if (hover) await button.hover();
+    const ratio=await button.evaluate(el => {
+      const luminance=(color: string) => {
+        const values=(color.match(/[\d.]+/g) || []).slice(0,3).map(Number).map(n => {const c=n/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;});
+        return values[0]*.2126+values[1]*.7152+values[2]*.0722;
+      };
+      const style=getComputedStyle(el); const a=luminance(style.color), b=luminance(style.backgroundColor);
+      return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    });
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
+  }
+});

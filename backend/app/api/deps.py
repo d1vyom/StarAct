@@ -17,6 +17,10 @@ def require_user(authorization: str | None = Header(default=None)) -> Principal:
     return verify_access_token(authorization[7:])
 
 
+def optional_user(authorization: str | None = Header(default=None)) -> Principal | None:
+    return require_user(authorization) if authorization else None
+
+
 def assert_admin(token: str | None) -> None:
     """Imperative form — for routes where the check is conditional on a query param."""
     if not settings.admin_token or not token or not compare_digest(token.encode(), settings.admin_token.encode()):

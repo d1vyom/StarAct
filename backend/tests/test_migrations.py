@@ -12,35 +12,6 @@ from app.core.db import _engine_kwargs
 BASELINE = 'a1b2c3d4e5f6'
 
 
-@pytest.fixture(params=['sqlite', 'postgres'])
-def migration_db(request, tmp_path, monkeypatch):
-    admin = None
-    name = None
-    if request.param == 'sqlite':
-        url = f'sqlite:///{tmp_path / "migration.db"}'
-    else:
-        from sqlalchemy.engine import make_url
-        selected = os.environ.get('TEST_POSTGRES_URL')
-        if not selected:
-            pytest.skip('TEST_POSTGRES_URL not configured for disposable PostgreSQL')
-        parsed = make_url(selected)
-        assert parsed.host in {'localhost', '127.0.0.1'} and parsed.database == 'staract_test'
-        name = 'staract_test_' + uuid4().hex
-        admin = create_engine(parsed, isolation_level='AUTOCOMMIT', **_engine_kwargs(str(parsed)))
-        with admin.connect() as conn:
-            conn.execute(text(f'CREATE DATABASE "{name}"'))
-        url = parsed.set(database=name).render_as_string(hide_password=False)
-    monkeypatch.setenv('DATABASE_URL', url)
-    monkeypatch.setattr(settings, 'database_url', url)
-    engine = create_engine(url, **_engine_kwargs(url))
-    config = Config('alembic.ini')
-    yield engine, lambda revision='head': command.upgrade(config, revision)
-    engine.dispose()
-    if admin:
-        with admin.connect() as conn:
-            conn.execute(text(f'DROP DATABASE "{name}" WITH (FORCE)'))
-        admin.dispose()
-
 
 def legacy_rows(engine):
     with engine.begin() as conn:
