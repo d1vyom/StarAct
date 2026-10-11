@@ -30,7 +30,7 @@ def generate_business_embedding(business_id: int) -> None:
     """(Re)compute a supplier's matching vector after registration or verification."""
     with Session(_get_engine()) as session:
         supplier = session.get(Business, business_id)
-        if not supplier or supplier.type != "supplier":
+        if not supplier or supplier.type not in {"supplier", "both"}:
             return
         supplier.embedding = serialize(embed(_supplier_text(supplier)))
         session.add(supplier)
@@ -56,7 +56,7 @@ def generate_rfq_embedding_and_matches(rfq_id: int) -> None:
 
         suppliers = session.exec(
             select(Business).where(
-                Business.type == "supplier",
+                Business.type.in_(["supplier", "both"]),
                 Business.verification_state == "verified",
             )
         ).all()

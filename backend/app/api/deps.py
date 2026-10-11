@@ -1,12 +1,14 @@
 """Shared request dependencies."""
 
+from secrets import compare_digest
+
 from fastapi import Header, HTTPException
 
 from app.core.config import settings
 from app.core.db import get_session
 from app.services.identity import Principal, verify_access_token
 
-__all__ = ["get_session", "require_admin", "assert_admin"]
+__all__ = ["get_session", "require_admin", "assert_admin", "require_user"]
 
 
 def require_user(authorization: str | None = Header(default=None)) -> Principal:
@@ -17,7 +19,7 @@ def require_user(authorization: str | None = Header(default=None)) -> Principal:
 
 def assert_admin(token: str | None) -> None:
     """Imperative form — for routes where the check is conditional on a query param."""
-    if not settings.admin_token or not token or token != settings.admin_token:
+    if not settings.admin_token or not token or not compare_digest(token.encode(), settings.admin_token.encode()):
         raise HTTPException(status_code=401, detail="Admin token required")
 
 

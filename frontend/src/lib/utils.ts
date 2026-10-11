@@ -15,7 +15,15 @@ const CATEGORY_LABELS: Record<string, string> = {
   copier_paper: "Copier Paper",
   packaging_materials: "Packaging Materials",
   paper_mill: "Paper Mill",
-  general: "General",
+  construction: "Construction",
+  industrial_supplies: "Industrial Supplies",
+  food_wholesale: "Food Wholesale",
+  textiles: "Textiles",
+  electronics: "Electronics",
+  agriculture: "Agriculture",
+  printing: "Printing",
+  business_services: "Business Services",
+  general: "Other",
 };
 
 const VEHICLE_LABELS: Record<string, string> = {
@@ -35,12 +43,12 @@ export const CATEGORY_OPTIONS = Object.entries(CATEGORY_LABELS).filter(
 export const VEHICLE_OPTIONS = Object.entries(VEHICLE_LABELS);
 
 export function categoryLabel(key: string): string {
-  if (CATEGORY_LABELS[key]) return CATEGORY_LABELS[key];
+  if (Object.hasOwn(CATEGORY_LABELS, key)) return CATEGORY_LABELS[key];
   return key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export function vehicleLabel(key: string): string {
-  return VEHICLE_LABELS[key] ?? categoryLabel(key);
+  return Object.hasOwn(VEHICLE_LABELS, key) ? VEHICLE_LABELS[key] : categoryLabel(key);
 }
 
 /** ₹ with Indian digit grouping. */

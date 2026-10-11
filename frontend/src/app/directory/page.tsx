@@ -2,11 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { BadgeCheck, Building2, MapPin, Phone, Search, Store } from "lucide-react";
-import { api, type Business } from "@/lib/api";
+import { Building2, MapPin, Phone, Search, Store } from "lucide-react";
+import { api, type PublicBusiness } from "@/lib/api";
 import { categoryLabel } from "@/lib/utils";
 import {
-  Badge,
   Button,
   Card,
   EmptyState,
@@ -19,7 +18,7 @@ import {
 } from "@/components/ui";
 
 export default function DirectoryPage() {
-  const [items, setItems] = useState<Business[]>([]);
+  const [items, setItems] = useState<PublicBusiness[]>([]);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [loading, setLoading] = useState(true);
@@ -43,7 +42,7 @@ export default function DirectoryPage() {
     return items.filter((b) => {
       if (category !== "all" && b.category !== category) return false;
       if (!q) return true;
-      return `${b.name} ${b.description} ${b.category} ${b.address}`.toLowerCase().includes(q);
+      return `${b.name} ${b.description} ${b.category} ${b.locality}`.toLowerCase().includes(q);
     });
   }, [items, query, category]);
 
@@ -165,9 +164,9 @@ export default function DirectoryPage() {
                     )}
 
                     <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-stone-100 pt-3 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400">
-                      {b.address && (
+                      {b.locality && (
                         <span className="inline-flex items-center gap-1">
-                          <MapPin size={12} aria-hidden /> {b.address}
+                          <MapPin size={12} aria-hidden /> {b.locality}
                         </span>
                       )}
                       {b.phone && (
@@ -177,11 +176,6 @@ export default function DirectoryPage() {
                         >
                           <Phone size={12} aria-hidden /> {b.phone}
                         </a>
-                      )}
-                      {b.gst_number && (
-                        <Badge tone="success">
-                          <BadgeCheck size={11} aria-hidden /> GST registered
-                        </Badge>
                       )}
                     </div>
                   </Card>

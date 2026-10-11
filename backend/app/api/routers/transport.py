@@ -1,126 +1,71 @@
-"""Local transport — verified fleet list, booking, and the transporter workspace.
-
-Commission is computed here and applies to the transport fee only.
-"""
-
+"""Owned vehicles and participant-authorized local delivery requests."""
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session, select
-
-from app.api.routers.auth import require_phone_session
-from app.api.serializers import booking_out, partner_out
+from app.api.deps import require_user
+from app.api.serializers import booking_out, partner_out, page_rows
 from app.core.config import settings
 from app.core.db import get_session
-from app.models import Booking, Order, TransportPartner
-from app.schemas import (
-    BookingCreate,
-    BookingOut,
-    TransportPartnerCreate,
-    TransportPartnerOut,
-    TransportWorkspace,
-)
+from app.models import Booking, Order, TransportPartner, Business
+from app.schemas import BookingCreate, BookingOut, TransportPartnerCreate, TransportPartnerPatch, TransportPartnerOut, PublicTransportPartner
+from app.services.identity import Principal
+from app.services.authorization import require_order_participant, require_verified_business
 from app.services.fares import VEHICLE_FARES, VEHICLE_TYPES
-from app.services.phone import normalize_phone
 
-router = APIRouter(tags=["transport"])
-
-
-@router.get("/api/transport/vehicle-types")
-def vehicle_types() -> dict:
-    return {"vehicle_types": list(VEHICLE_TYPES), "base_fares": VEHICLE_FARES}
+router = APIRouter(tags=['transport'])
 
 
-@router.get("/api/transport-partners", response_model=list[TransportPartnerOut])
-def list_transport_partners(session: Session = Depends(get_session)) -> list[TransportPartnerOut]:
-    """Bookable fleet only — unverified partners never reach the booking screen."""
-    rows = session.exec(
-        select(TransportPartner).where(TransportPartner.verified == True).order_by(TransportPartner.name)  # noqa: E712
-    ).all()
-    return [partner_out(p) for p in rows]
+@router.get('/api/transport/vehicle-types')
+def vehicle_types():
+    return {'vehicle_types': list(VEHICLE_TYPES), 'base_fares': VEHICLE_FARES}
 
 
-@router.post("/api/transport-partners", response_model=TransportPartnerOut)
-def register_transport_partner(
-    payload: TransportPartnerCreate, session: Session = Depends(get_session)
-) -> TransportPartnerOut:
-    if payload.vehicle_type not in VEHICLE_TYPES:
-        raise HTTPException(
-            status_code=400, detail=f"vehicle_type must be one of {list(VEHICLE_TYPES)}"
-        )
-    p = TransportPartner(
-        name=payload.name,
-        phone=payload.phone,
-        vehicle_type=payload.vehicle_type,
-        service_area=payload.service_area,
-        verified=False,
-        base_fare_per_km=VEHICLE_FARES[payload.vehicle_type],
-    )
-    session.add(p)
-    session.commit()
-    session.refresh(p)
-    return partner_out(p)
+@router.get('/api/transport-partners')
+def list_transport_partners(page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100), session: Session = Depends(get_session)):
+    stmt = select(TransportPartner).where(TransportPartner.verified == True, TransportPartner.available == True).order_by(TransportPartner.name, TransportPartner.id)
+    return page_rows(session, stmt, page, page_size, lambda row: PublicTransportPartner.model_validate(row, from_attributes=True))
 
 
-@router.get("/api/transport/workspace", response_model=TransportWorkspace)
-def transport_workspace(
-    session_row: object = Depends(require_phone_session),
-    session: Session = Depends(get_session),
-) -> TransportWorkspace:
-    """Your vehicles and bookings — gated behind an OTP-proven phone session."""
-    key = session_row.phone
-    partners = [
-        p for p in session.exec(select(TransportPartner)).all() if normalize_phone(p.phone) == key
-    ]
-    ids = {p.id for p in partners if p.id is not None}
-    bookings_out = [
-        booking_out(b, session)
-        for b in session.exec(select(Booking).order_by(Booking.created_at.desc())).all()
-        if b.transport_partner_id in ids
-    ]
-    return TransportWorkspace(
-        partners=[partner_out(p) for p in partners],
-        bookings=bookings_out,
-    )
+@router.post('/api/transport-partners', response_model=TransportPartnerOut)
+def register_partner(payload: TransportPartnerCreate, principal: Principal = Depends(require_user), session: Session = Depends(get_session)):
+    if payload.vehicle_type not in VEHICLE_TYPES: raise HTTPException(422, 'Choose a supported vehicle type')
+    row = TransportPartner(**payload.model_dump(), owner_id=principal.user_id, verified=False, base_fare_per_km=VEHICLE_FARES[payload.vehicle_type])
+    session.add(row); session.commit(); session.refresh(row)
+    return partner_out(row)
 
 
-@router.post("/api/bookings", response_model=BookingOut)
-def create_booking(
-    payload: BookingCreate, session: Session = Depends(get_session)
-) -> BookingOut:
-    order = session.get(Order, payload.order_id)
-    if not order:
-        raise HTTPException(status_code=404, detail="Order not found")
-    # Transport is dispatched only for supplier-accepted orders. A merely
-    # "confirmed" order is still awaiting the supplier's decision.
-    if order.status not in {"accepted"}:
-        raise HTTPException(
-            status_code=409,
-            detail=(
-                f"This order is {order.status} — transport can be booked once "
-                "the supplier accepts it"
-            ),
-        )
-    if session.exec(select(Booking).where(Booking.order_id == order.id)).first():
-        raise HTTPException(status_code=409, detail="Booking already exists for this order")
+@router.patch('/api/transport-partners/{partner_id}', response_model=TransportPartnerOut)
+def edit_partner(partner_id: int, payload: TransportPartnerPatch, principal: Principal = Depends(require_user), session: Session = Depends(get_session)):
+    row = session.get(TransportPartner, partner_id)
+    if not row or row.owner_id != principal.user_id: raise HTTPException(404, 'Vehicle not found')
+    changes = payload.model_dump(exclude_unset=True)
+    if any(value is None for value in changes.values()): raise HTTPException(422, 'Vehicle fields cannot be null')
+    if changes.get('vehicle_type', row.vehicle_type) not in VEHICLE_TYPES: raise HTTPException(422, 'Choose a supported vehicle type')
+    if any(name != 'available' and getattr(row, name) != value for name, value in changes.items()): row.verified = False
+    for name, value in changes.items(): setattr(row, name, value)
+    row.base_fare_per_km = VEHICLE_FARES[row.vehicle_type]
+    session.add(row); session.commit(); session.refresh(row)
+    return partner_out(row)
+
+
+@router.get('/api/transport/workspace')
+def legacy_workspace(principal: Principal = Depends(require_user), session: Session = Depends(get_session)):
+    partners = session.exec(select(TransportPartner).where(TransportPartner.owner_id == principal.user_id).order_by(TransportPartner.id).limit(100)).all()
+    ids = [row.id for row in partners]
+    bookings = session.exec(select(Booking).where(Booking.transport_partner_id.in_(ids), Booking.needs_review == False).order_by(Booking.created_at.desc()).limit(20)).all()
+    return {'partners': [partner_out(row) for row in partners], 'bookings': [booking_out(row, session) for row in bookings]}
+
+
+@router.post('/api/bookings', response_model=BookingOut)
+def create_booking(payload: BookingCreate, principal: Principal = Depends(require_user), session: Session = Depends(get_session)):
+    order = session.exec(select(Order).where(Order.id == payload.order_id).with_for_update()).first()
+    require_order_participant(session, order, principal)
+    require_verified_business(session.get(Business, order.buyer_id), 'buyer')
+    require_verified_business(session.get(Business, order.supplier_id), 'supplier')
+    if order.status != 'accepted': raise HTTPException(409, 'Supplier acceptance is required before requesting transport')
+    if session.exec(select(Booking).where(Booking.order_id == order.id, Booking.status.not_in(['cancelled', 'declined']))).first(): raise HTTPException(409, 'An active delivery request exists')
     partner = session.get(TransportPartner, payload.transport_partner_id)
-    if not partner:
-        raise HTTPException(status_code=404, detail="Transport partner not found")
-    if not partner.verified:
-        raise HTTPException(status_code=400, detail="Transport partner not available")
+    if not partner or not partner.verified or not partner.available or not partner.owner_id: raise HTTPException(409, 'A verified available vehicle is required')
     fare = round(payload.distance_km * partner.base_fare_per_km, 2)
-    commission = round(fare * settings.commission_rate, 2)
-    booking = Booking(
-        order_id=order.id,
-        transport_partner_id=partner.id,
-        pickup_address=payload.pickup_address,
-        drop_address=payload.drop_address,
-        distance_km=payload.distance_km,
-        fare=fare,
-        commission=commission,
-        status="booked",
-    )
-    order.status = "in_transit"
-    session.add(booking)
-    session.add(order)
-    session.commit()
-    session.refresh(booking)
-    return booking_out(booking, session)
+    row = Booking(**payload.model_dump(), requester_id=principal.user_id, fare=fare, commission=round(fare * settings.commission_rate, 2), status='requested')
+    session.add(row); session.commit(); session.refresh(row)
+    return booking_out(row, session)

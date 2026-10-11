@@ -1,14 +1,14 @@
-"""Admin operations — token-gated. Verification, fleet, and field-visit import."""
+"""Admin operations â€” token-gated. Verification, fleet, and field-visit import."""
 
 from fastapi import APIRouter, Depends, Header, HTTPException, UploadFile
 from fastapi.responses import Response
 from sqlmodel import Session, select
 
 from app.api.deps import require_admin
-from app.api.serializers import partner_out
+from app.api.serializers import partner_out, business_out, page_rows
 from app.core.db import get_session
-from app.models import Booking, Business, Order, RFQ, TransportPartner
-from app.schemas import AdminOverview, ImportResult, TransportPartnerOut
+from app.models import Booking, Business, Order, RFQ, TransportPartner, AdminAudit
+from app.schemas import AdminOverview, ImportResult, TransportPartnerOut, OwnerAssignment
 from app.services.spreadsheet import build_template, import_workbook
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -39,7 +39,7 @@ def admin_overview(
 
 @router.get("/import/template")
 def import_template(_token: None = Depends(require_admin)) -> Response:
-    """Blank two-sheet template. Contains headers only — no sample businesses."""
+    """Blank two-sheet template. Contains headers only â€” no sample businesses."""
     return Response(
         content=build_template(),
         media_type=XLSX_MEDIA_TYPE,
@@ -96,3 +96,23 @@ def verify_transport_partner(
 def require_token(_token: None = Depends(require_admin)) -> dict:
     """Cheap probe the admin UI uses to validate a token before loading data."""
     return {"status": "ok"}
+
+
+def assign_owner(session, model, entity_type, entity_id, payload):
+    row = session.exec(select(model).where(model.id == entity_id).with_for_update()).first()
+    if not row: raise HTTPException(404, 'Record not found')
+    row.owner_id = payload.owner_id
+    session.add(row)
+    session.add(AdminAudit(action='assign_owner', entity_type=entity_type, entity_id=entity_id, reason=payload.reason))
+    session.commit(); session.refresh(row)
+    return row
+
+
+@router.post('/businesses/{business_id}/owner', dependencies=[Depends(require_admin)])
+def assign_business(business_id: int, payload: OwnerAssignment, session: Session = Depends(get_session)):
+    return business_out(assign_owner(session, Business, 'business', business_id, payload))
+
+
+@router.post('/transport-partners/{partner_id}/owner', dependencies=[Depends(require_admin)])
+def assign_vehicle(partner_id: int, payload: OwnerAssignment, session: Session = Depends(get_session)):
+    return partner_out(assign_owner(session, TransportPartner, 'transportpartner', partner_id, payload))

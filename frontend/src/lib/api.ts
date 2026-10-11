@@ -6,25 +6,36 @@ const apiPath = (path: string) => API_URL + path.replace(/^\/api/, '');
 
 /* ---------------------------------- types --------------------------------- */
 
-export interface Business {
+export interface Page<T> { items: T[]; total: number; page: number; page_size: number; }
+export interface PublicBusiness {
   id: number;
   name: string;
-  type: "supplier" | "buyer";
+  type: "supplier" | "buyer" | "both";
   category: string;
   description: string;
-  address: string;
-  phone: string;
+  locality: string;
+  city: string;
+  lat: number | null;
+  lng: number | null;
+  phone: string | null;
   verification_state: "unverified" | "contacted" | "verified";
-  source: "manual" | "import";
-  gst_number: string;
   created_at: string;
 }
+export interface OwnedBusiness extends PublicBusiness {
+  address: string;
+  phone: string;
+  source: "manual" | "import";
+  gst_number: string;
+  owner_id: string | null;
+  publish_contact: boolean;
+}
+export type Business = OwnedBusiness;
 
 export interface Match {
   id: number;
   score: number;
   reason: string;
-  business: Business;
+  business: PublicBusiness;
 }
 
 export interface RFQ {
@@ -67,15 +78,16 @@ export interface Order {
   booking: Booking | null;
 }
 
-export interface TransportPartner {
+export interface PublicTransportPartner {
   id: number;
   name: string;
   vehicle_type: string;
   service_area: string;
-  phone: string;
   verified: boolean;
+  available: boolean;
   base_fare_per_km: number;
 }
+export interface TransportPartner extends PublicTransportPartner { phone: string; owner_id: string | null; }
 
 export interface AdminOverview {
   total_businesses: number;
@@ -218,7 +230,12 @@ export const api = {
     if (!res.ok) throw new ApiError(res.status, 'Could not end team session. Retry.');
   },
   /* public */
-  listBusinesses: () => get<Business[]>("/api/businesses"),
+  listNetwork: (params = '') => get<Page<PublicBusiness>>(`/api/businesses?${params}`),
+  listBusinesses: async () => (await get<Page<PublicBusiness>>("/api/businesses")).items,
+  getBusiness: (id: number) => get<PublicBusiness>(`/api/businesses/${id}`),
+  ownBusinesses: () => get<Page<OwnedBusiness>>("/api/workspace/businesses"),
+  ownVehicles: () => get<Page<TransportPartner>>("/api/workspace/vehicles"),
+  categories: () => get<{key: string; label: string}[]>("/api/categories"),
   submitRFQ: (body: {
     description: string;
     quantity: string;
@@ -234,7 +251,7 @@ export const api = {
   declineOrder: (id: number) => post<Order>(`/api/orders/${id}/decline`),
   deliverOrder: (id: number) => post<Order>(`/api/orders/${id}/deliver`),
   cancelOrder: (id: number) => post<Order>(`/api/orders/${id}/cancel`),
-  getVerifiedFleet: () => get<TransportPartner[]>("/api/transport-partners"),
+  getVerifiedFleet: async () => (await get<Page<PublicTransportPartner>>("/api/transport-partners")).items,
   getVehicleTypes: () =>
     get<{ vehicle_types: string[]; base_fares: Record<string, number> }>(
       "/api/transport/vehicle-types"
@@ -276,8 +293,8 @@ export const api = {
   /* admin â€” all send X-Admin-Token */
   verifyToken: () => get<{ status: string }>("/api/admin/require-token", true),
   getAdminOverview: () => get<AdminOverview>("/api/admin/overview", true),
-  listAllBusinesses: () => get<Business[]>("/api/businesses?view=admin", true),
-  listAllOrders: () => get<Order[]>("/api/orders", true),
+  listAllBusinesses: async () => (await get<Page<Business>>("/api/businesses?view=admin", true)).items,
+  listAllOrders: async () => (await get<Page<Order>>("/api/orders", true)).items,
   listAllTransporters: () => get<TransportPartner[]>("/api/admin/transport-partners", true),
   verifyBusiness: (id: number) => post<Business>(`/api/businesses/${id}/verify`, undefined, true),
   verifyTransportPartner: (id: number) =>

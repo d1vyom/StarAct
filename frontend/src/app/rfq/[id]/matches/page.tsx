@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, BadgeCheck, Loader2, MapPin, Phone, SearchX } from "lucide-react";
+import { ArrowRight, Loader2, MapPin, Phone, SearchX } from "lucide-react";
 import { api, ApiError, type Match, type RFQ } from "@/lib/api";
 import { categoryLabel } from "@/lib/utils";
 import {
@@ -161,9 +161,9 @@ export default function MatchesPage() {
                     </p>
 
                     <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-stone-500 dark:text-stone-400">
-                      {m.business.address && (
+                      {m.business.locality && (
                         <span className="inline-flex items-center gap-1">
-                          <MapPin size={12} aria-hidden /> {m.business.address}
+                          <MapPin size={12} aria-hidden /> {m.business.locality}
                         </span>
                       )}
                       {m.business.phone && (
@@ -173,11 +173,6 @@ export default function MatchesPage() {
                         >
                           <Phone size={12} aria-hidden /> {m.business.phone}
                         </a>
-                      )}
-                      {m.business.gst_number && (
-                        <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                          <BadgeCheck size={12} aria-hidden /> GST registered
-                        </span>
                       )}
                     </div>
                   </div>

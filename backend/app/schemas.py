@@ -1,8 +1,12 @@
 """Request/response schemas for the StarAct API."""
 
 from datetime import datetime
+from typing import Literal
+from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
+from app.services.phone import validate_mobile
+from app.services.categories import validate_category
 
 
 class OTPRequest(BaseModel):
@@ -20,43 +24,101 @@ class SessionInfo(BaseModel):
     token: str | None = None
 
 
-class BusinessCreate(BaseModel):
-    name: str
+class WriteModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class BusinessCreate(WriteModel):
+    name: str = Field(min_length=2, max_length=160)
     category: str = "general"
-    description: str = ""
-    address: str = ""
-    phone: str = ""
-    gst_number: str = ""
-    type: str = "supplier"
+    description: str = Field(default="", max_length=2000)
+    locality: str = Field(min_length=2, max_length=120)
+    city: Literal["Meerut"] = "Meerut"
+    address: str = Field(default="", max_length=500)
+    phone: str
+    gst_number: str = Field(default="", max_length=15)
+    type: Literal["supplier", "buyer", "both"] = "both"
+    publish_contact: bool = False
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+
+    _phone = field_validator('phone')(validate_mobile)
+    _category = field_validator('category')(validate_category)
+
+    @model_validator(mode='after')
+    def paired_coordinates(self):
+        if (self.lat is None) != (self.lng is None):
+            raise ValueError('Provide both coordinates or neither')
+        return self
 
 
-class BusinessOut(BaseModel):
+class BusinessPatch(WriteModel):
+    name: str | None = Field(default=None, min_length=2, max_length=160)
+    category: str | None = None
+    description: str | None = Field(default=None, max_length=2000)
+    locality: str | None = Field(default=None, min_length=2, max_length=120)
+    city: Literal["Meerut"] | None = None
+    address: str | None = Field(default=None, max_length=500)
+    phone: str | None = None
+    gst_number: str | None = Field(default=None, max_length=15)
+    type: Literal["supplier", "buyer", "both"] | None = None
+    publish_contact: bool | None = None
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+
+    @field_validator('phone')
+    @classmethod
+    def phone_value(cls, value):
+        return validate_mobile(value) if value is not None else value
+
+    @field_validator('category')
+    @classmethod
+    def category_value(cls, value):
+        return validate_category(value) if value is not None else value
+
+
+class PublicBusiness(BaseModel):
     id: int
     name: str
     type: str
     category: str
     description: str
-    address: str
-    phone: str
+    locality: str
+    city: str
+    phone: str | None
+    lat: float | None
+    lng: float | None
     verification_state: str
-    source: str
-    gst_number: str
     created_at: datetime
 
 
-class RFQCreate(BaseModel):
+class BusinessOut(PublicBusiness):
+    owner_id: UUID | None
+    address: str
+    phone: str
+    source: str
+    gst_number: str
+    publish_contact: bool
+
+
+class OwnerAssignment(WriteModel):
+    owner_id: UUID
+    reason: str = Field(min_length=5, max_length=1000)
+
+
+class RFQCreate(WriteModel):
+    buyer_id: int
     description: str = Field(min_length=10, max_length=2000)
-    quantity: str = ""
+    quantity: str = Field(default="", max_length=120)
     category: str = "general"
-    buyer_name: str = ""
-    phone: str = ""
+    _category = field_validator('category')(validate_category)
 
 
 class MatchOut(BaseModel):
     id: int
     score: float
     reason: str
-    business: BusinessOut
+    business: PublicBusiness
 
 
 class RFQOut(BaseModel):
@@ -69,13 +131,14 @@ class RFQOut(BaseModel):
     created_at: datetime
 
 
-class OrderCreate(BaseModel):
+class OrderCreate(WriteModel):
     rfq_id: int
     business_id: int
 
 
-class OrderStatusUpdate(BaseModel):
+class OrderStatusUpdate(WriteModel):
     status: str
+    reason: str = Field(min_length=5, max_length=1000)
 
 
 class OrderOut(BaseModel):
@@ -94,18 +157,30 @@ class OrderOut(BaseModel):
     booking: "BookingOut | None" = None
 
 
-class TransportPartnerCreate(BaseModel):
-    name: str
-    phone: str = ""
+class TransportPartnerCreate(WriteModel):
+    name: str = Field(min_length=2, max_length=160)
+    phone: str
     vehicle_type: str = "tempo"
-    service_area: str = "Meerut"
+    service_area: Literal["Meerut"] = "Meerut"
+    _phone = field_validator('phone')(validate_mobile)
 
 
-class BookingCreate(BaseModel):
+class TransportPartnerPatch(WriteModel):
+    name: str | None = Field(default=None, min_length=2, max_length=160)
+    phone: str | None = None
+    vehicle_type: str | None = None
+    available: bool | None = None
+    @field_validator('phone')
+    @classmethod
+    def phone_value(cls, value):
+        return validate_mobile(value) if value is not None else value
+
+
+class BookingCreate(WriteModel):
     order_id: int
     transport_partner_id: int
-    pickup_address: str = ""
-    drop_address: str = ""
+    pickup_address: str = Field(default="", max_length=500)
+    drop_address: str = Field(default="", max_length=500)
     distance_km: float = Field(gt=0, le=500)
 
 
@@ -123,7 +198,17 @@ class BookingOut(BaseModel):
     created_at: datetime
 
 
-class TransportPartnerOut(BaseModel):
+class PublicTransportPartner(BaseModel):
+    id: int
+    name: str
+    vehicle_type: str
+    service_area: str
+    verified: bool
+    available: bool
+    base_fare_per_km: float
+
+
+class TransportPartnerOut(PublicTransportPartner):
     id: int
     name: str
     phone: str
@@ -131,6 +216,7 @@ class TransportPartnerOut(BaseModel):
     service_area: str
     verified: bool
     base_fare_per_km: float
+    owner_id: UUID | None
 
 
 class AdminOverview(BaseModel):

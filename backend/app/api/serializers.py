@@ -3,23 +3,24 @@
 from sqlmodel import Session, select
 
 from app.models import Booking, Business, Order, TransportPartner
-from app.schemas import BookingOut, BusinessOut, OrderOut, TransportPartnerOut
+from app.schemas import BookingOut, BusinessOut, PublicBusiness, OrderOut, TransportPartnerOut
 
 
 def business_out(b: Business) -> BusinessOut:
-    return BusinessOut(
-        id=b.id,
-        name=b.name,
-        type=b.type,
-        category=b.category,
-        description=b.description,
-        address=b.address,
-        phone=b.phone,
-        verification_state=b.verification_state,
-        source=b.source,
-        gst_number=b.gst_number,
-        created_at=b.created_at,
-    )
+    return BusinessOut.model_validate(b, from_attributes=True)
+
+
+def public_business_out(b: Business) -> PublicBusiness:
+    values = PublicBusiness.model_validate(b, from_attributes=True)
+    values.phone = b.phone if b.publish_contact else None
+    return values
+
+
+def page_rows(session, statement, page, page_size, serializer):
+    from sqlmodel import func
+    total = session.exec(select(func.count()).select_from(statement.order_by(None).subquery())).one()
+    rows = session.exec(statement.offset((page - 1) * page_size).limit(page_size)).all()
+    return {'items': [serializer(row) for row in rows], 'total': total, 'page': page, 'page_size': page_size}
 
 
 def partner_out(p: TransportPartner) -> TransportPartnerOut:
@@ -31,6 +32,8 @@ def partner_out(p: TransportPartner) -> TransportPartnerOut:
         service_area=p.service_area,
         verified=p.verified,
         base_fare_per_km=p.base_fare_per_km,
+        owner_id=p.owner_id,
+        available=p.available,
     )
 
 

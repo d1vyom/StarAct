@@ -58,6 +58,30 @@ def as_user(client):
 
 
 @pytest.fixture
+def business(db):
+    from app.models import Business
+    def create(owner, verified=False, type='both', **fields):
+        values = dict(owner_id=owner, name='Isolated business', type=type, category='general',
+            phone='9876543210', locality='Shastri Nagar', address='Private exact address', gst_number='PRIVATE-GST',
+            verification_state='verified' if verified else 'unverified')
+        values.update(fields)
+        row = Business(**values); db.add(row); db.commit(); db.refresh(row)
+        return row
+    return create
+
+
+@pytest.fixture
+def post(db):
+    from app.models import RFQ
+    def create(owner, business, **fields):
+        values = dict(owner_id=owner, buyer_id=business.id, description='Isolated requirement for business supplies', category='general', status='matched')
+        values.update(fields)
+        row = RFQ(**values); db.add(row); db.commit(); db.refresh(row)
+        return row
+    return create
+
+
+@pytest.fixture
 def admin_headers():
     return {'X-Admin-Token': 'isolated-pytest-admin'}
 

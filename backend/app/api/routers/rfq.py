@@ -1,69 +1,39 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+"""Private legacy requirement adapter. Ownership is independent of contact data."""
+from fastapi import APIRouter, BackgroundTasks, Depends
 from sqlmodel import Session, select
-
-from app.api.serializers import business_out
+from app.api.deps import require_user
+from app.api.serializers import public_business_out
 from app.core.db import get_session
-from app.services.phone import normalize_phone
+from app.services.authorization import require_owned_business, require_owned_rfq, require_verified_business
+from app.services.identity import Principal
 from app.models import Business, Match, RFQ
 from app.schemas import MatchOut, RFQCreate, RFQOut
 from app.tasks import generate_rfq_embedding_and_matches
 
-router = APIRouter(tags=["rfq"])
+router = APIRouter(tags=['rfq'])
 
 
-@router.post("/api/rfq", response_model=RFQOut)
-def submit_rfq(
-    payload: RFQCreate,
-    background: BackgroundTasks,
-    session: Session = Depends(get_session),
-) -> RFQOut:
-    rfq = RFQ(
-        description=payload.description,
-        quantity=payload.quantity,
-        category=payload.category,
-        buyer_name=payload.buyer_name or "Guest Buyer",
-        phone=normalize_phone(payload.phone) if payload.phone else "",
-        status="pending",
-    )
-    session.add(rfq)
-    session.commit()
-    session.refresh(rfq)
-    background.add_task(generate_rfq_embedding_and_matches, rfq.id)
-    return RFQOut(
-        id=rfq.id,
-        description=rfq.description,
-        quantity=rfq.quantity,
-        category=rfq.category,
-        buyer_name=rfq.buyer_name,
-        status=rfq.status,
-        created_at=rfq.created_at,
-    )
+def rfq_out(row):
+    return RFQOut.model_validate(row, from_attributes=True)
 
 
-@router.get("/api/rfq/{rfq_id}/matches", response_model=list[MatchOut])
-def get_matches(rfq_id: int, session: Session = Depends(get_session)) -> list[MatchOut]:
-    if not session.get(RFQ, rfq_id):
-        raise HTTPException(status_code=404, detail="RFQ not found")
-    rows = session.exec(select(Match).where(Match.rfq_id == rfq_id).order_by(Match.score.desc())).all()
-    out: list[MatchOut] = []
-    for m in rows[:10]:
-        b = session.get(Business, m.business_id)
-        if b:
-            out.append(MatchOut(id=m.id, score=m.score, reason=m.reason, business=business_out(b)))
-    return out
+@router.post('/api/rfq', response_model=RFQOut)
+def submit_rfq(payload: RFQCreate, background: BackgroundTasks, principal: Principal = Depends(require_user), session: Session = Depends(get_session)):
+    buyer = require_owned_business(session, payload.buyer_id, principal)
+    require_verified_business(buyer, 'buyer')
+    row = RFQ(**payload.model_dump(), owner_id=principal.user_id, buyer_name=buyer.name, phone=buyer.phone, status='pending')
+    session.add(row); session.commit(); session.refresh(row)
+    background.add_task(generate_rfq_embedding_and_matches, row.id)
+    return rfq_out(row)
 
 
-@router.get("/api/rfq/{rfq_id}", response_model=RFQOut)
-def get_rfq(rfq_id: int, session: Session = Depends(get_session)) -> RFQOut:
-    rfq = session.get(RFQ, rfq_id)
-    if not rfq:
-        raise HTTPException(status_code=404, detail="RFQ not found")
-    return RFQOut(
-        id=rfq.id,
-        description=rfq.description,
-        quantity=rfq.quantity,
-        category=rfq.category,
-        buyer_name=rfq.buyer_name,
-        status=rfq.status,
-        created_at=rfq.created_at,
-    )
+@router.get('/api/rfq/{rfq_id}/matches', response_model=list[MatchOut])
+def matches(rfq_id: int, principal: Principal = Depends(require_user), session: Session = Depends(get_session)):
+    require_owned_rfq(session, rfq_id, principal)
+    rows = session.exec(select(Match, Business).join(Business, Business.id == Match.business_id).where(Match.rfq_id == rfq_id, Business.verification_state == 'verified', Business.type.in_(['supplier', 'both'])).order_by(Match.score.desc(), Match.id).limit(10)).all()
+    return [MatchOut(id=match.id, score=match.score, reason=match.reason, business=public_business_out(business)) for match, business in rows]
+
+
+@router.get('/api/rfq/{rfq_id}', response_model=RFQOut)
+def get_rfq(rfq_id: int, principal: Principal = Depends(require_user), session: Session = Depends(get_session)):
+    return rfq_out(require_owned_rfq(session, rfq_id, principal))

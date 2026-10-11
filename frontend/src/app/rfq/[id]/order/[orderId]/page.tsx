@@ -14,7 +14,7 @@ import {
   Warehouse,
   XCircle,
 } from "lucide-react";
-import { api, ApiError, type Order, type TransportPartner } from "@/lib/api";
+import { api, ApiError, type Order, type PublicTransportPartner } from "@/lib/api";
 import { formatINR, humanize, statusTone, vehicleLabel } from "@/lib/utils";
 import {
   Badge,
@@ -38,7 +38,7 @@ export default function OrderPage() {
   const orderId = Number(params.orderId);
 
   const [order, setOrder] = useState<Order | null>(null);
-  const [fleet, setFleet] = useState<TransportPartner[]>([]);
+  const [fleet, setFleet] = useState<PublicTransportPartner[]>([]);
   const [partnerId, setPartnerId] = useState<number | null>(null);
   const [pickup, setPickup] = useState("");
   const [drop, setDrop] = useState("");
