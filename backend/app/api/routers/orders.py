@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session, select
 from app.api.deps import require_user, require_admin
-from app.api.serializers import order_out, page_rows
+from app.api.serializers import order_out, order_outputs, page_rows
 from app.core.db import get_session
 from app.models import Business, Order, RFQ, Inquiry, AdminAudit
 from app.schemas import OrderCreate, SupplyOrderCreate, InquiryOrderCreate, OrderOut, OrderStatusUpdate
@@ -59,11 +59,12 @@ def inquiry_orders(id:int,principal:Principal=Depends(require_user),session:Sess
 
 
 @router.get('/api/workspace/orders')
-def participant_orders(page:int=Query(1,ge=1),page_size:int=Query(20,ge=1,le=100),principal:Principal=Depends(require_user),session:Session=Depends(get_session)):
+def participant_orders(role:str=Query('all',pattern='^(all|buy|sell)$'),page:int=Query(1,ge=1),page_size:int=Query(20,ge=1,le=100),principal:Principal=Depends(require_user),session:Session=Depends(get_session)):
     from sqlalchemy import or_
     owned=select(Business.id).where(Business.owner_id==principal.user_id)
     statement=select(Order).where(Order.needs_review==False,or_(Order.buyer_id.in_(owned),Order.supplier_id.in_(owned))).order_by(Order.created_at.desc(),Order.id.desc())
-    return page_rows(session,statement,page,page_size,lambda row:order_out(row,session,principal))
+    if role!='all': statement=statement.where((Order.buyer_id if role=='buy' else Order.supplier_id).in_(owned))
+    return page_rows(session,statement,page,page_size,None,many=lambda rows:order_outputs(rows,session,principal))
 
 
 @router.get('/api/orders', dependencies=[Depends(require_admin)])

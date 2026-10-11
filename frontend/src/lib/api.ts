@@ -242,7 +242,9 @@ async function download(path: string, filename: string): Promise<void> {
 export interface Inquiry { id:number; post_id:number; post_kind:'supply'|'demand'; title:string; post_business_id:number; responding_business_id:number; post_business_name:string; responding_business_name:string; your_business_id?:number; created_at:string }
 export interface InquiryMessage { id:number; inquiry_id:number; author_business_id:number; body:string; proposed_amount:string|null; proposed_quantity:string; created_at:string }
 export interface FareQuote {distance_km:string;rate:string;fare:string;commission:string;commission_rate:string;estimate:boolean}
+export interface WorkspaceOverview {businesses:number;vehicles:number;posts:number;inquiries:number;buy_orders:number;sell_orders:number;jobs:number;pending_businesses:number;pending_vehicles:number}
 export const api = {
+  overview: () => get<WorkspaceOverview>('/api/workspace/overview'),
   fleet: (params='') => get<Page<PublicTransportPartner>>(`/api/transport-partners?${params}`),
   quoteBooking: (body:{order_id:number;transport_partner_id:number;distance_km:string}) => post<FareQuote>('/api/bookings/quote',body),
   jobAction: (id:number,action:'accept'|'decline'|'pickup'|'deliver'|'cancel') => post<Booking>(`/api/bookings/${id}/${action}`),
@@ -279,8 +281,8 @@ export const api = {
   listNetwork: (params = '') => get<Page<PublicBusiness>>(`/api/businesses?${params}`),
   listBusinesses: async () => (await get<Page<PublicBusiness>>("/api/businesses")).items,
   getBusiness: (id: number) => get<PublicBusiness>(`/api/businesses/${id}`),
-  ownBusinesses: () => get<Page<OwnedBusiness>>("/api/workspace/businesses"),
-  ownVehicles: () => get<Page<TransportPartner>>("/api/workspace/vehicles"),
+  ownBusinesses: (params="") => get<Page<OwnedBusiness>>("/api/workspace/businesses"+(params?"?"+params:"")),
+  ownVehicles: (params="") => get<Page<TransportPartner>>("/api/workspace/vehicles"+(params?"?"+params:"")),
   categories: () => get<{key: string; label: string}[]>("/api/categories"),
   posts: (params = '') => get<Page<MarketplacePost>>(`/api/posts?${params}`),
   ownPosts: (params = '') => get<Page<MarketplacePost>>(`/api/workspace/posts?${params}`),

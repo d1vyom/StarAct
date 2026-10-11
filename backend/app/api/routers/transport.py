@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session, select
 from app.api.deps import require_user
-from app.api.serializers import booking_out, partner_out, page_rows
+from app.api.serializers import booking_out, booking_outputs, partner_out, page_rows
 from app.core.config import settings
 from app.core.db import get_session
 from app.models import Booking, Order, TransportPartner, Business
@@ -94,4 +94,4 @@ def jobs(page:int=Query(1,ge=1),page_size:int=Query(20,ge=1,le=100),filter:str='
     owned=select(TransportPartner.id).where(TransportPartner.owner_id==principal.user_id)
     statement=select(Booking).join(Order,Order.id==Booking.order_id).where(Booking.transport_partner_id.in_(owned),Booking.needs_review==False,Order.needs_review==False,Booking.status.in_(states[filter])).order_by(Booking.created_at.desc(),Booking.id.desc())
     if vehicle_id is not None: statement=statement.where(Booking.transport_partner_id==vehicle_id)
-    return page_rows(session,statement,page,page_size,lambda row:booking_out(row,session,principal))
+    return page_rows(session,statement,page,page_size,None,many=lambda rows:booking_outputs(rows,session,principal))

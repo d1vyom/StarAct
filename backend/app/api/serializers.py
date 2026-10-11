@@ -16,11 +16,11 @@ def public_business_out(b: Business) -> PublicBusiness:
     return values
 
 
-def page_rows(session, statement, page, page_size, serializer):
+def page_rows(session, statement, page, page_size, serializer, many=None):
     from sqlmodel import func
     total = session.exec(select(func.count()).select_from(statement.order_by(None).subquery())).one()
     rows = session.exec(statement.offset((page - 1) * page_size).limit(page_size)).all()
-    return {'items': [serializer(row) for row in rows], 'total': total, 'page': page, 'page_size': page_size}
+    return {'items': many(rows) if many else [serializer(row) for row in rows], 'total': total, 'page': page, 'page_size': page_size}
 
 
 def partner_out(p: TransportPartner) -> TransportPartnerOut:
@@ -65,15 +65,17 @@ def order_out(order: Order, session: Session, principal=None) -> OrderOut:
 
     supplier = session.get(Business, order.supplier_id)
     rfq = session.get(RFQ, order.rfq_id)
-    booking = session.exec(select(Booking).where(Booking.order_id == order.id).order_by(Booking.id.desc())).first()
+    bookings = session.bookings.get(order.id, []) if isinstance(session, RelatedRows) else None
+    booking = max(bookings, key=lambda b:b.id) if bookings else None
+    if bookings is None: booking = session.exec(select(Booking).where(Booking.order_id == order.id).order_by(Booking.id.desc())).first()
     return OrderOut(
         id=order.id,
         rfq_id=order.rfq_id,
         buyer_id=order.buyer_id,source_supply_id=order.source_supply_id,inquiry_id=order.inquiry_id,
         agreed_amount=format(order.agreed_amount,'.2f') if order.agreed_amount is not None else None,
         agreed_quantity=order.agreed_quantity,agreed_details=order.agreed_details,
-        permitted_actions=permitted_actions(session,order,principal) if principal else [],
-        can_request_transport=can_request_transport(session,order,principal),
+        permitted_actions=permitted_actions(session,order,principal,bookings) if principal else [],
+        can_request_transport=can_request_transport(session,order,principal,bookings),
         supplier_id=order.supplier_id,
         buyer_name=rfq.buyer_name if rfq else "",
         supplier_name=supplier.name if supplier else "",
@@ -86,3 +88,31 @@ def order_out(order: Order, session: Session, principal=None) -> OrderOut:
         cancelled_at=order.cancelled_at,
         booking=booking_out(booking, session,principal) if booking else None,
     )
+
+
+class RelatedRows:
+    """Bounded read snapshot; shares authorization rules without per-row queries."""
+    def __init__(self, session, orders, bookings):
+        from app.models import RFQ
+        self.rows={Order:{o.id:o for o in orders}}
+        self.bookings={o.id:[] for o in orders}
+        for b in bookings: self.bookings.setdefault(b.order_id,[]).append(b)
+        ids={Business:{i for o in orders for i in (o.buyer_id,o.supplier_id) if i},
+             RFQ:{o.rfq_id for o in orders},TransportPartner:{b.transport_partner_id for b in bookings}}
+        for model,keys in ids.items():
+            self.rows[model]={r.id:r for r in session.exec(select(model).where(model.id.in_(keys))).all()} if keys else {}
+
+    def get(self, model, id):
+        return self.rows[model].get(id)
+
+
+def order_outputs(rows,session,principal=None):
+    bookings=session.exec(select(Booking).where(Booking.order_id.in_([o.id for o in rows]))).all() if rows else []
+    related=RelatedRows(session,rows,bookings)
+    return [order_out(row,related,principal) for row in rows]
+
+
+def booking_outputs(rows,session,principal=None):
+    orders=session.exec(select(Order).where(Order.id.in_({b.order_id for b in rows}))).all() if rows else []
+    related=RelatedRows(session,orders,rows)
+    return [booking_out(row,related,principal) for row in rows]

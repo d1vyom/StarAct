@@ -69,14 +69,14 @@ def booking_actions(session,row,principal):
     return actions
 
 
-def can_request_transport(session,order,principal):
+def can_request_transport(session,order,principal,bookings=None):
     if not principal or order.needs_review or order.status!='accepted': return False
     require_order_participant(session,order,principal)
     try:
         require_verified_business(session.get(Business,order.buyer_id),'buyer')
         require_verified_business(session.get(Business,order.supplier_id),'supplier')
     except HTTPException: return False
-    return not session.exec(select(Booking.id).where(Booking.order_id==order.id,Booking.status.in_(ACTIVE))).first()
+    return not any(b.status in ACTIVE for b in bookings) if bookings is not None else not session.exec(select(Booking.id).where(Booking.order_id==order.id,Booking.status.in_(ACTIVE))).first()
 
 
 def transition_booking(session,principal,id,action):

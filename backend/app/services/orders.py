@@ -61,17 +61,17 @@ def create_supply_order(session,principal,supply_id:int,buyer_business_id:int,qu
     return save_trade(session,row,demand)
 
 
-def permitted_actions(session,row,principal):
+def permitted_actions(session,row,principal,bookings=None):
     role=require_order_participant(session,row,principal)
     if row.status not in {'confirmed','accepted'}: return []
     if role=='buyer':
-        picked_up=session.exec(select(Booking.id).where(Booking.order_id==row.id,or_(Booking.picked_up_at.is_not(None),Booking.status.in_(['picked_up','delivered'])))).first()
+        picked_up=any(b.picked_up_at or b.status in {'picked_up','delivered'} for b in bookings) if bookings is not None else session.exec(select(Booking.id).where(Booking.order_id==row.id,or_(Booking.picked_up_at.is_not(None),Booking.status.in_(['picked_up','delivered'])))).first()
         return [] if picked_up else ['cancel']
     actions=[]
     supplier=session.get(Business,row.supplier_id)
     buyer=session.get(Business,row.buyer_id)
     if row.status=='confirmed' and supplier.verification_state=='verified' and supplier.type in {'supplier','both'} and buyer and buyer.verification_state=='verified' and buyer.type in {'buyer','both'}: actions.append('accept')
-    accepted=session.exec(select(Booking.id).where(Booking.order_id==row.id,or_(Booking.accepted_at.is_not(None),Booking.status.in_(['accepted','picked_up','delivered'])))).first()
+    accepted=any(b.accepted_at or b.status in {'accepted','picked_up','delivered'} for b in bookings) if bookings is not None else session.exec(select(Booking.id).where(Booking.order_id==row.id,or_(Booking.accepted_at.is_not(None),Booking.status.in_(['accepted','picked_up','delivered'])))).first()
     if not accepted: actions.append('decline')
     return actions
 
