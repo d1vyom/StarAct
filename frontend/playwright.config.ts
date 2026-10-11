@@ -1,13 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
+import { BASE_URL } from "./e2e/fixtures";
 
 /**
  * E2E config. Assumes both servers are already running:
  *   backend  → http://localhost:8000
  *   frontend → http://localhost:3000
  *
- * The suite writes to the real API, so it registers businesses and leaves them
- * behind. Run `python3 backend/scripts/purge_db.py` afterwards to return the
- * database to its empty production state.
+ * Run through test:e2e:local; it owns the disposable database and both services.
  */
 export default defineConfig({
   testDir: "./e2e",
@@ -17,8 +16,9 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: [["list"]],
+  outputDir: process.env.E2E_OUTPUT_DIR,
   use: {
-    baseURL: process.env.E2E_BASE_URL || "http://localhost:3000",
+    baseURL: BASE_URL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

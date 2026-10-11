@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     commission_rate: float = 0.10
     demo_auth: bool = True
     admin_token: str = ""
+    e2e_run_id: str = ""
 
     # --- OTP delivery -----------------------------------------------------------
     # "demo" sends nothing (the code surfaces via DEMO_AUTH). Real providers are

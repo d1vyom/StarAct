@@ -1,66 +1,69 @@
 #!/usr/bin/env python3
-"""Return the database to its empty production state.
+"""Inspect an explicitly selected database; deletion requires execute + confirmation.
 
-The production database starts empty by design — businesses register themselves
-or arrive through a field-visit spreadsheet. Run this after local testing:
-
-    python3 backend/scripts/purge_db.py          # confirm the row counts, then purge
-    python3 backend/scripts/purge_db.py --yes    # purge without the prompt
-
-Requires DATABASE_URL in backend/.env.
+No settings or .env fallback is used. Example (disposable local target only):
+python scripts/purge_db.py --database-url sqlite:///C:/Temp/test.db
+python scripts/purge_db.py --database-url sqlite:///C:/Temp/test.db --execute --confirm test.db
 """
-
+import argparse
 import sys
 from pathlib import Path
 
-import psycopg
-from dotenv import dotenv_values
+from sqlalchemy import MetaData, create_engine, delete, func, select
+from sqlalchemy.engine import make_url
+from sqlmodel import SQLModel
 
-BACKEND_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app import models  # noqa: E402,F401 — metadata, no application settings
 
-# Child tables first — booking/match/order reference the others.
-TABLES = [
-    "booking",
-    "match",
-    "order",
-    "rfq",
-    "business",
-    "transportpartner",
-    "otpcode",
-]
+
+def validate_cleanup_target(url: str, allow_remote: bool = False) -> str:
+    target = make_url(url.replace("postgres://", "postgresql://", 1))
+    if target.get_backend_name() not in {"sqlite", "postgresql"}:
+        raise ValueError("Only SQLite or PostgreSQL targets are supported")
+    if not target.database or target.database == ":memory:":
+        raise ValueError("An explicit database file or name is required")
+    if target.get_backend_name() != "sqlite" and target.host not in {"localhost", "127.0.0.1", "::1"} and not allow_remote:
+        raise ValueError("Remote cleanup requires --allow-remote and a separately verified backup")
+    if target.drivername == "postgresql":
+        target = target.set(drivername="postgresql+psycopg")
+    return target.render_as_string(hide_password=False)
 
 
 def main() -> int:
-    url = dotenv_values(BACKEND_DIR / ".env").get("DATABASE_URL", "")
-    if not url:
-        print("DATABASE_URL is not set in backend/.env", file=sys.stderr)
-        return 1
-    url = url.replace("postgres://", "postgresql://", 1)
-
-    with psycopg.connect(url, autocommit=True) as conn:
-        counts = {
-            t: conn.execute(f'SELECT count(*) FROM "{t}"').fetchone()[0] for t in TABLES
-        }
-
-    print("Current row counts:")
-    for table, n in counts.items():
-        print(f"  {table:<18} {n}")
-
-    if not any(counts.values()):
-        print("\nAlready empty. Nothing to do.")
-        return 0
-
-    if "--yes" not in sys.argv:
-        answer = input("\nDelete all of the above? Type 'purge' to continue: ")
-        if answer.strip() != "purge":
-            print("Cancelled — nothing was deleted.")
-            return 0
-
-    with psycopg.connect(url, autocommit=True) as conn:
-        for table in TABLES:
-            conn.execute(f'DELETE FROM "{table}"')
-
-    print("\nPurged. The database is back to its empty production state.")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--database-url", required=True)
+    parser.add_argument("--allow-remote", action="store_true")
+    parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--confirm", default="")
+    args = parser.parse_args()
+    try:
+        url = validate_cleanup_target(args.database_url, args.allow_remote)
+    except Exception:
+        parser.error("Invalid or remote target; supply an explicit supported URL and opt in to remote access when intended")
+    target = make_url(url)
+    database_name = Path(target.database).name
+    if args.execute and args.confirm != database_name:
+        parser.error("--execute requires --confirm with the exact database file/name")
+    options = {"connect_args": {"prepare_threshold": None}} if target.get_backend_name() == "postgresql" else {}
+    engine = create_engine(url, **options)
+    try:
+        metadata = MetaData()
+        with engine.begin() as conn:
+            metadata.reflect(conn)
+            tables = [table for table in reversed(metadata.sorted_tables) if table.name in SQLModel.metadata.tables]
+            counts = {table.name: conn.scalar(select(func.count()).select_from(table)) for table in tables}
+            print("Target database:", database_name)
+            for name, count in counts.items():
+                print(f"  {name}: {count}")
+            if args.execute:
+                for table in tables:
+                    conn.execute(delete(table))
+                print("Deleted application rows transactionally; migration history preserved.")
+            else:
+                print("Dry run: no rows deleted. Use --execute with --confirm to delete.")
+    finally:
+        engine.dispose()
     return 0
 
 

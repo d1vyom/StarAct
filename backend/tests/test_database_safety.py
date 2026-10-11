@@ -1,0 +1,79 @@
+import importlib.util
+import sys
+from pathlib import Path
+
+import pytest
+from sqlalchemy import text
+from sqlmodel import SQLModel, create_engine
+
+from app.models import PhoneSession, utcnow
+from app.core.db import _engine_kwargs
+
+spec = importlib.util.spec_from_file_location('cleanup', Path(__file__).parents[1] / 'scripts/purge_db.py')
+cleanup = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cleanup)
+
+
+def test_cleanup_requires_explicit_target(monkeypatch):
+    monkeypatch.setattr(sys, 'argv', ['purge_db.py'])
+    if hasattr(cleanup, 'dotenv_values'):
+        monkeypatch.setattr(cleanup, 'dotenv_values', lambda *_: {'DATABASE_URL': 'postgresql://localhost/never-connect'})
+        monkeypatch.setattr(cleanup.psycopg, 'connect', lambda *_a, **_k: pytest.fail('Implicit target attempted a connection'))
+    with pytest.raises(SystemExit) as error:
+        cleanup.main()
+    assert error.value.code == 2
+
+
+def test_cleanup_refuses_remote_without_opt_in(monkeypatch):
+    monkeypatch.setattr(sys, 'argv', ['purge_db.py', '--database-url', 'postgresql://user:private@remote.invalid/staract'])
+    if hasattr(cleanup, 'dotenv_values'):
+        monkeypatch.setattr(cleanup, 'dotenv_values', lambda *_: {})
+    with pytest.raises(SystemExit) as error:
+        cleanup.main()
+    assert error.value.code == 2
+
+
+def test_cleanup_process_url_never_reads_dotenv(tmp_path, monkeypatch):
+    target = tmp_path / 'explicit.db'
+    monkeypatch.setenv('DATABASE_URL', 'postgresql://ignored.invalid/private')
+    monkeypatch.setattr(sys, 'argv', ['purge_db.py', '--database-url', f'sqlite:///{target}'])
+    if hasattr(cleanup, 'dotenv_values'):
+        monkeypatch.setattr(cleanup, 'dotenv_values', lambda *_: pytest.fail('Read .env instead of explicit target'))
+    assert cleanup.main() == 0
+
+
+def test_cleanup_deletes_all_app_rows_preserves_alembic_version(tmp_path, monkeypatch):
+    target = tmp_path / 'cleanup.db'
+    engine = create_engine(f'sqlite:///{target}')
+    SQLModel.metadata.create_all(engine)
+    with engine.begin() as conn:
+        conn.execute(text('CREATE TABLE alembic_version (version_num varchar(32))'))
+        conn.execute(text("INSERT INTO alembic_version VALUES ('baseline')"))
+        conn.execute(PhoneSession.__table__.insert().values(phone='9876543210', token_hash='test-only', role='workspace', expires_at=utcnow(), created_at=utcnow()))
+    monkeypatch.setattr(sys, 'argv', ['purge_db.py', '--database-url', f'sqlite:///{target}', '--execute', '--confirm', 'cleanup.db'])
+    if hasattr(cleanup, 'dotenv_values'):
+        monkeypatch.setattr(cleanup, 'dotenv_values', lambda *_: {})
+    assert cleanup.main() == 0
+    with engine.connect() as conn:
+        assert conn.scalar(text('SELECT count(*) FROM phonesession')) == 0
+        assert conn.scalar(text('SELECT version_num FROM alembic_version')) == 'baseline'
+    engine.dispose()
+
+
+def test_cleanup_dry_run_does_not_delete(tmp_path, monkeypatch):
+    target = tmp_path / 'dry.db'
+    engine = create_engine(f'sqlite:///{target}')
+    SQLModel.metadata.create_all(engine)
+    with engine.begin() as conn:
+        conn.execute(PhoneSession.__table__.insert().values(phone='9876543210', token_hash='dry-only', role='workspace', expires_at=utcnow(), created_at=utcnow()))
+    monkeypatch.setattr(sys, 'argv', ['purge_db.py', '--database-url', f'sqlite:///{target}'])
+    if hasattr(cleanup, 'dotenv_values'):
+        monkeypatch.setattr(cleanup, 'dotenv_values', lambda *_: {})
+    assert cleanup.main() == 0
+    with engine.connect() as conn:
+        assert conn.scalar(text('SELECT count(*) FROM phonesession')) == 1
+    engine.dispose()
+
+
+def test_pooler_prepared_statements_disabled():
+    assert _engine_kwargs('postgresql+psycopg://localhost/test')['connect_args']['prepare_threshold'] is None

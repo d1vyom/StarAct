@@ -1,0 +1,77 @@
+/* Each run owns its service processes, explicit database and private artifacts. */
+const { spawn, spawnSync } = require('node:child_process');
+const { mkdtempSync, openSync, closeSync, rmSync, existsSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const path = require('node:path');
+const { randomUUID } = require('node:crypto');
+
+const frontend = path.resolve(__dirname, '..');
+const backend = path.resolve(frontend, '..', 'backend');
+const output = mkdtempSync(path.join(tmpdir(), 'staract-e2e-'));
+const db = path.join(output, 'isolated.db');
+const runId = randomUUID();
+const env = { ...process.env,
+  DATABASE_URL: `sqlite:///${db.replaceAll('\\', '/')}`, ALLOW_SQLITE: 'true',
+  ADMIN_TOKEN: randomUUID(), DEMO_AUTH: 'true', OPENAI_API_KEY: '', E2E_RUN_ID: runId,
+  FRONTEND_ORIGIN: 'http://127.0.0.1:13000', NEXT_PUBLIC_API_URL: 'http://127.0.0.1:18000',
+  E2E_API_URL: 'http://127.0.0.1:18000', E2E_BASE_URL: 'http://127.0.0.1:13000',
+  E2E_OUTPUT_DIR: path.join(output, 'results'),
+};
+env.E2E_ADMIN_TOKEN = env.ADMIN_TOKEN;
+const children = [];
+const handles = [];
+function service(command, args, cwd, label) {
+  const fd = openSync(path.join(output, `${label}.log`), 'w'); handles.push(fd);
+  const child = spawn(command, args, { cwd, env, stdio: ['ignore', fd, fd], windowsHide: true });
+  children.push(child);
+  child.closed = new Promise(resolve => child.once('close', resolve));
+  child.on('error', error => console.error(`${label}: ${error.message}`));
+  return child;
+}
+async function ready(url, child, expectedRun) {
+  for (let n = 0; n < 120; n++) {
+    if (child.exitCode !== null) throw new Error(`Service exited; logs: ${output}`);
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
+      if (response.ok && (!expectedRun || (await response.json()).test_run === expectedRun)) return;
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  throw new Error(`Service did not become ready; logs: ${output}`);
+}
+async function stop() {
+  for (const child of children.reverse()) {
+    if (!child.pid || child.exitCode !== null) continue;
+    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
+    else child.kill('SIGTERM');
+  }
+  await Promise.all(children.map(child => child.closed));
+  for (const fd of handles) closeSync(fd);
+  for (const suffix of ['', '-wal', '-shm', '-journal']) {
+    const target = db + suffix;
+    if (path.dirname(target) !== output) throw new Error('Unexpected cleanup path');
+    // Windows can release a killed process's SQLite handle after its exit event.
+    for (let attempt = 0; existsSync(target); attempt++) {
+      try { rmSync(target); }
+      catch (error) {
+        if (attempt >= 20 || !['EBUSY', 'EPERM'].includes(error.code)) throw error;
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+    }
+  }
+}
+async function main() {
+  console.log(`Isolated test artifacts: ${output}`);
+  try {
+    const api = service('python', ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '18000'], backend, 'api');
+    await ready(`${env.E2E_API_URL}/api/health`, api, runId);
+    const web = service(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '--hostname', '127.0.0.1', '-p', '13000'], frontend, 'frontend');
+    await ready(`${env.E2E_BASE_URL}/api/health`, web, runId);
+    const tests = spawn(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', ...process.argv.slice(2)], { cwd: frontend, env, stdio: 'inherit', windowsHide: true });
+    children.push(tests);
+    tests.closed = new Promise(resolve => tests.once('close', resolve));
+    const code = await new Promise((resolve, reject) => { tests.on('error', reject); tests.on('exit', resolve); });
+    process.exitCode = code ?? 1;
+  } finally { await stop(); }
+}
+main().catch(error => { console.error(error.message); process.exitCode = 1; });

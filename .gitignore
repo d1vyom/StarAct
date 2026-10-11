@@ -1,8 +1,13 @@
 # Environment secrets — never commit
-.env
-.env.local
-.env.production
+.env*
+!.env.example
 *.db
+*.sqlite3
+.pytest_cache/
+.coverage*
+htmlcov/
+screenshots/
+*.log
 
 __pycache__/
 *.pyc

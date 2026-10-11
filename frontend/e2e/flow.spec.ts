@@ -1,31 +1,11 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test, API, ADMIN_TOKEN } from "./fixtures";
 
 /**
  * End-to-end coverage of the real product flow against a running API.
  *
  * Order matters: the suite registers a supplier, then verifies it as admin,
- * then has a buyer match it. Because the suite writes real rows, follow it with
- * `python3 backend/scripts/purge_db.py`.
+ * then has a buyer match it. The isolated runner owns and removes all test data.
  */
-
-const API = process.env.E2E_API_URL || "http://localhost:8000";
-
-/**
- * Read ADMIN_TOKEN straight from backend/.env. Env vars set in a WSL shell do not
- * reliably reach the Windows-side Playwright worker, and the token must never be
- * committed to the repo.
- */
-function readAdminToken(): string {
-  if (process.env.E2E_ADMIN_TOKEN) return process.env.E2E_ADMIN_TOKEN;
-  const envPath = path.resolve(process.cwd(), "..", "backend", ".env");
-  const match = readFileSync(envPath, "utf8").match(/^ADMIN_TOKEN=(.*)$/m);
-  if (!match) throw new Error(`ADMIN_TOKEN not found in ${envPath}`);
-  return match[1].trim();
-}
-
-const ADMIN_TOKEN = readAdminToken();
 
 /** Unique per run so repeat runs never collide on the phone-uniqueness rule. */
 const RUN = String(Date.now()).slice(-7);
