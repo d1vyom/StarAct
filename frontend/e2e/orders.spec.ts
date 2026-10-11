@@ -1,0 +1,46 @@
+import { test,expect } from './fixtures';
+test.use({actionTimeout:10000});
+test.beforeEach(async({page},info)=>{if(info.project.name.includes('dark'))await page.addInitScript(()=>localStorage.setItem('theme','dark'));await page.route('**/api/session*',r=>r.fulfill({json:{user:{id:'11111111-1111-4111-8111-111111111111'},configured:true,csrfToken:'a'.repeat(64)}}));});
+test('controlled supplier order actions and old link compatibility',async({page})=>{
+  const order={id:4,rfq_id:7,supplier_id:2,buyer_name:'Local buyer',supplier_name:'Local seller',rfq_summary:'Agreed wholesale supplies',status:'confirmed',agreed_amount:'123.40',agreed_quantity:'20 boxes',agreed_details:'Collection tomorrow',created_at:'2026-10-12T10:00:00Z',booking:null,permitted_actions:['accept','decline']};
+  await page.route('**/api/backend/orders/4',r=>r.fulfill({json:order}));
+  await page.route('**/api/backend/orders/4/accept',r=>{order.status='accepted';order.permitted_actions=['decline'];return r.fulfill({json:order});});
+  await page.route('**/api/backend/orders/4/decline',r=>{order.status='declined';order.permitted_actions=[];return r.fulfill({json:order});});
+  await page.goto('/rfq/7/order/4');
+  await expect(page).toHaveURL(/\/orders\/4$/,{timeout:4000});
+  await expect(page.getByRole('heading',{name:'Order #4',exact:true})).toBeVisible({timeout:4000});
+  await expect(page.getByRole('button',{name:'Cancel order',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Accept order',exact:true}).click();
+  await expect(page.getByText('Order status: accepted',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Decline order',exact:true}).click();
+  await expect(page.getByText('Order status: declined',{exact:true})).toBeVisible();
+});
+test('controlled buyer cancellation and recoverable conflict',async({page})=>{
+  const order={id:4,rfq_id:7,supplier_id:2,buyer_name:'Local buyer',supplier_name:'Local seller',rfq_summary:'Business supplies',status:'confirmed',agreed_quantity:'20 boxes',created_at:'2026-10-12T10:00:00Z',booking:null,permitted_actions:['cancel']};
+  await page.route('**/api/backend/orders/4',r=>r.fulfill({json:order}));let attempts=0;
+  await page.route('**/api/backend/orders/4/cancel',r=>{if(attempts++===0)return r.fulfill({status:409,json:{detail:'Order changed. Refresh to continue.'}});order.status='cancelled';order.permitted_actions=[];return r.fulfill({json:order});});
+  await page.goto('/orders/4');
+  await expect(page.getByRole('heading',{name:'Order #4',exact:true})).toBeVisible({timeout:4000});
+  await page.getByRole('button',{name:'Cancel order',exact:true}).click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('Refresh');
+  await page.getByRole('button',{name:'Refresh order',exact:true}).click();
+  await page.getByRole('button',{name:'Cancel order',exact:true}).click();
+  await expect(page.getByText('Order status: cancelled',{exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
+test('controlled inquiry agreement confirms a trade without payment',async({page})=>{
+  const thread={id:9,post_id:7,post_kind:'supply',title:'Wholesale supplies available',post_business_id:1,responding_business_id:2,post_business_name:'Local seller',responding_business_name:'Local buyer',your_business_id:2};
+  await page.route('**/api/backend/inquiries/9',r=>r.fulfill({json:thread}));
+  await page.route('**/api/backend/inquiries/9/messages*',r=>r.fulfill({json:{items:[],total:0,page:1,page_size:20}}));
+  let terms:Record<string,unknown>={};
+  const order={id:4,rfq_id:7,supplier_id:1,buyer_name:'Local buyer',supplier_name:'Local seller',rfq_summary:'Wholesale supplies',status:'confirmed',created_at:'2026-10-12T10:00:00Z',booking:null,permitted_actions:['cancel']};
+  await page.route('**/api/backend/inquiries/9/orders',r=>{if(r.request().method()==='GET')return r.fulfill({json:[]});terms=r.request().postDataJSON();return r.fulfill({json:{...order,...terms}});});
+  await page.route('**/api/backend/orders/4',r=>r.fulfill({json:{...order,...terms}}));
+  await page.goto('/inquiries/9');
+  await page.getByLabel('Agreed quantity').fill('Twenty cartons');
+  await page.getByLabel('Agreed goods total').fill('123.40');
+  await page.getByLabel('Agreed details').fill('Pickup tomorrow from the supplier');
+  await page.getByRole('button',{name:'Confirm trade',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Order #4',exact:true})).toBeVisible();
+  expect(terms.agreed_amount).toBe('123.40');expect(terms).not.toHaveProperty('buyer_id');
+});

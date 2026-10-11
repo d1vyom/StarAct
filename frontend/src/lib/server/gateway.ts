@@ -15,6 +15,7 @@ const routes: [RegExp, Partial<Record<string, Policy>>][] = [
   [/^rfq$/, { POST: 'user' }],
   [/^rfq\/\d+(\/matches)?$/, { GET: 'user' }],
   [/^orders$/, { GET: 'admin', POST: 'user' }],
+  [/^orders\/from-supply$/, { POST: 'user' }],
   [/^orders\/\d+$/, { GET: 'user' }],
   [/^orders\/\d+\/(accept|decline|cancel)$/, { POST: 'user' }],
   [/^bookings$/, { POST: 'user' }],

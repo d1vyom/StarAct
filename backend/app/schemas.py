@@ -179,6 +179,23 @@ class RFQOut(BaseModel):
 class OrderCreate(WriteModel):
     rfq_id: int
     business_id: int
+    agreed_amount: Decimal | None = Field(default=None,ge=0,max_digits=14,decimal_places=2)
+    agreed_quantity: str = Field(default='',max_length=120)
+    agreed_details: str = Field(default='',max_length=2000)
+
+
+class SupplyOrderCreate(WriteModel):
+    supply_id: int
+    buyer_business_id: int
+    agreed_amount: Decimal | None = Field(default=None,ge=0,max_digits=14,decimal_places=2)
+    agreed_quantity: str = Field(min_length=1,max_length=120)
+    agreed_details: str = Field(default='',max_length=2000)
+
+
+class InquiryOrderCreate(WriteModel):
+    agreed_amount: Decimal | None = Field(default=None,ge=0,max_digits=14,decimal_places=2)
+    agreed_quantity: str = Field(min_length=1,max_length=120)
+    agreed_details: str = Field(default='',max_length=2000)
 
 
 class OrderStatusUpdate(WriteModel):
@@ -190,6 +207,13 @@ class OrderOut(BaseModel):
     id: int
     rfq_id: int
     supplier_id: int
+    buyer_id: int | None = None
+    source_supply_id: int | None = None
+    inquiry_id: int | None = None
+    agreed_amount: str | None = None
+    agreed_quantity: str = ''
+    agreed_details: str = ''
+    permitted_actions: list[str] = Field(default_factory=list)
     buyer_name: str
     supplier_name: str
     rfq_summary: str

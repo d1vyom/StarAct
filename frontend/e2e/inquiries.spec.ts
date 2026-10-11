@@ -9,6 +9,7 @@ test('controlled inquiry opens from a listing, sends proposal and survives reloa
   const thread={id:9,post_id:7,post_kind:'supply',title:'Wholesale supplies available',post_business_id:1,responding_business_id:2,post_business_name:'Local seller',responding_business_name:'Local buyer',your_business_id:2};
   await page.route('**/api/backend/inquiries',r=>r.fulfill({json:thread}));
   await page.route('**/api/backend/inquiries/9',r=>r.fulfill({json:thread}));
+  await page.route('**/api/backend/inquiries/9/orders',r=>r.fulfill({json:[]}));
   const messages:Record<string,unknown>[]=[];
   await page.route('**/api/backend/inquiries/9/messages*',r=>{
     if(r.request().method()==='POST'){const body=r.request().postDataJSON();expect(body).not.toHaveProperty('author_business_id');messages.push({id:1,inquiry_id:9,author_business_id:2,created_at:'2026-10-12T10:00:00Z',proposed_quantity:'',...body});return r.fulfill({json:messages[0]});}

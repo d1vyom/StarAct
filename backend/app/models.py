@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 from uuid import UUID
 from decimal import Decimal
-from sqlalchemy import Column, Numeric, UniqueConstraint, Index
+from sqlalchemy import Column, Numeric, UniqueConstraint, Index, text
 
 from sqlmodel import Field, SQLModel
 
@@ -101,10 +101,19 @@ class Message(SQLModel, table=True):
 
 
 class Order(SQLModel, table=True):
+    __table_args__ = (
+        Index('uq_order_active_demand','rfq_id',unique=True,postgresql_where=text("status NOT IN ('cancelled','declined','delivered')"),sqlite_where=text("status NOT IN ('cancelled','declined','delivered')")),
+        Index('uq_order_active_inquiry','inquiry_id',unique=True,postgresql_where=text("inquiry_id IS NOT NULL AND status NOT IN ('cancelled','declined','delivered')"),sqlite_where=text("inquiry_id IS NOT NULL AND status NOT IN ('cancelled','declined','delivered')")),
+    )
     id: int | None = Field(default=None, primary_key=True)
     rfq_id: int = Field(foreign_key="rfq.id", index=True)
     supplier_id: int = Field(foreign_key="business.id", index=True)
     buyer_id: int | None = Field(default=None, foreign_key="business.id", index=True)
+    source_supply_id: int | None = Field(default=None,foreign_key='rfq.id',index=True)
+    inquiry_id: int | None = Field(default=None,foreign_key='inquiry.id')
+    agreed_amount: Decimal | None = Field(default=None,sa_column=Column(Numeric(14,2)))
+    agreed_quantity: str = Field(default='')
+    agreed_details: str = Field(default='')
     status: str = Field(default="confirmed", index=True)
     needs_review: bool = Field(default=False)
     created_at: datetime = Field(default_factory=utcnow)

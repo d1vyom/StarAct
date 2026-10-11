@@ -54,15 +54,20 @@ def booking_out(b: Booking, session: Session) -> BookingOut:
     )
 
 
-def order_out(order: Order, session: Session) -> OrderOut:
+def order_out(order: Order, session: Session, principal=None) -> OrderOut:
     from app.models import RFQ
+    from app.services.orders import permitted_actions
 
     supplier = session.get(Business, order.supplier_id)
     rfq = session.get(RFQ, order.rfq_id)
-    booking = session.exec(select(Booking).where(Booking.order_id == order.id)).first()
+    booking = session.exec(select(Booking).where(Booking.order_id == order.id).order_by(Booking.id.desc())).first()
     return OrderOut(
         id=order.id,
         rfq_id=order.rfq_id,
+        buyer_id=order.buyer_id,source_supply_id=order.source_supply_id,inquiry_id=order.inquiry_id,
+        agreed_amount=format(order.agreed_amount,'.2f') if order.agreed_amount is not None else None,
+        agreed_quantity=order.agreed_quantity,agreed_details=order.agreed_details,
+        permitted_actions=permitted_actions(session,order,principal) if principal else [],
         supplier_id=order.supplier_id,
         buyer_name=rfq.buyer_name if rfq else "",
         supplier_name=supplier.name if supplier else "",

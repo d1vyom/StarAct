@@ -83,6 +83,13 @@ export interface Order {
   id: number;
   rfq_id: number;
   supplier_id: number;
+  buyer_id: number | null;
+  source_supply_id: number | null;
+  inquiry_id: number | null;
+  agreed_amount: string | null;
+  agreed_quantity: string;
+  agreed_details: string;
+  permitted_actions: ('accept'|'decline'|'cancel')[];
   buyer_name: string;
   supplier_name: string;
   rfq_summary: string;
@@ -228,6 +235,9 @@ async function download(path: string, filename: string): Promise<void> {
 export interface Inquiry { id:number; post_id:number; post_kind:'supply'|'demand'; title:string; post_business_id:number; responding_business_id:number; post_business_name:string; responding_business_name:string; your_business_id?:number; created_at:string }
 export interface InquiryMessage { id:number; inquiry_id:number; author_business_id:number; body:string; proposed_amount:string|null; proposed_quantity:string; created_at:string }
 export const api = {
+  inquiryOrders: (id:number) => get<Order[]>(`/api/inquiries/${id}/orders`),
+  confirmTrade: (id:number,body:{agreed_quantity:string;agreed_amount?:string;agreed_details:string}) => post<Order>(`/api/inquiries/${id}/orders`,body),
+  ownOrders: (params='') => get<Page<Order>>(`/api/workspace/orders?${params}`),
   inquiries: (params='') => get<Page<Inquiry>>(`/api/inquiries?${params}`),
   inquiry: (id:number) => get<Inquiry>(`/api/inquiries/${id}`),
   startInquiry: (post_id:number,business_id:number,target_business_id?:number) => post<Inquiry>('/api/inquiries',{post_id,business_id,...(target_business_id?{target_business_id}:{})}),
