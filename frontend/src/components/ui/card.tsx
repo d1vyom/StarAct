@@ -49,23 +49,3 @@ export function PageHeading({
     </div>
   );
 }
-
-/** Section heading for in-page blocks. */
-export function SectionHeading({
-  title,
-  description,
-  className,
-}: {
-  title: React.ReactNode;
-  description?: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={className}>
-      <h2 className="text-lg font-bold tracking-tight text-stone-900 dark:text-white">{title}</h2>
-      {description && (
-        <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">{description}</p>
-      )}
-    </div>
-  );
-}

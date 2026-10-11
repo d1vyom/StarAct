@@ -12,7 +12,7 @@ Wiring a real provider later is an adapter, not a redesign:
   app talks to Firebase directly, then the backend should verify the returned
   ID token via `firebase-admin`). That is a different trust model: the backend
   would stop generating OTPs and instead validate Firebase ID tokens in
-  `require_phone_session`. The `FIREBASE_*` settings are reserved for that.
+  `require_phone_session`. Managed Supabase Auth replaces this legacy adapter in the approved cutover.
 
 Nothing in here runs long work inline — sending is a fast HTTP call; if a
 provider later needs queuing, move it into `app/tasks.py` (Celery-shaped).

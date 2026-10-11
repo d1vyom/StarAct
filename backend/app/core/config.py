@@ -29,11 +29,6 @@ class Settings(BaseSettings):
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""
     twilio_from_number: str = ""
-    # Reserved for a Firebase Phone Auth integration (client-side verify +
-    # backend ID-token check). SMS OTP on Firebase requires the Blaze plan.
-    firebase_project_id: str = ""
-    firebase_api_key: str = ""
-
     class Config:
         extra = "ignore"
 

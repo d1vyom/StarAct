@@ -84,12 +84,6 @@ def embed(text: str) -> list[float]:
     return local_embed(text)
 
 
-def embed_batch(texts: list[str]) -> list[list[float]]:
-    if settings.openai_api_key:
-        return openai_embed(texts)
-    return [local_embed(t) for t in texts]
-
-
 def serialize(vec: list[float]) -> str:
     return json.dumps(vec)
 

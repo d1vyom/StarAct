@@ -77,3 +77,28 @@ def test_cleanup_dry_run_does_not_delete(tmp_path, monkeypatch):
 
 def test_pooler_prepared_statements_disabled():
     assert _engine_kwargs('postgresql+psycopg://localhost/test')['connect_args']['prepare_threshold'] is None
+
+
+def test_alembic_transaction_pooler_options(monkeypatch):
+    import runpy
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+    from alembic import context
+    import sqlalchemy
+    import app.core.db as database
+
+    captured = {}
+
+    def engine_factory(section, **kwargs):
+        captured.update(kwargs)
+        return SimpleNamespace(connect=lambda: nullcontext(object()))
+
+    monkeypatch.setattr(database, '_database_url', lambda: 'postgresql+psycopg://localhost/disposable')
+    monkeypatch.setattr(sqlalchemy, 'engine_from_config', engine_factory)
+    monkeypatch.setattr(context, 'config', SimpleNamespace(config_file_name=None, config_ini_section='alembic', get_section=lambda *_: {}), raising=False)
+    monkeypatch.setattr(context, 'is_offline_mode', lambda: False)
+    monkeypatch.setattr(context, 'configure', lambda **_: None)
+    monkeypatch.setattr(context, 'begin_transaction', lambda: nullcontext())
+    monkeypatch.setattr(context, 'run_migrations', lambda: None)
+    runpy.run_path(str(Path(__file__).parents[1] / 'alembic/env.py'))
+    assert captured.get('connect_args', {}).get('prepare_threshold', 'missing') is None

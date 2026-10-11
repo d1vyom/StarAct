@@ -61,16 +61,6 @@ body {
     linear-gradient(to bottom, rgb(45 212 191 / 0.09) 1px, transparent 1px);
 }
 
-/* Slow drift for the hero glow — disabled when the user prefers reduced motion. */
-@keyframes drift {
-  0%, 100% { transform: translateX(-50%) translateY(0); }
-  50%      { transform: translateX(-50%) translateY(-12px); }
-}
-
-.hero-glow {
-  animation: drift 14s ease-in-out infinite;
-}
-
 /* ---------------------------------------------------------------- a11y ---- */
 
 @media (prefers-reduced-motion: reduce) {

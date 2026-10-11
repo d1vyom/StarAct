@@ -15,7 +15,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from app import models  # noqa: F401 — register SQLModel tables on the metadata
-from app.core.db import _database_url
+from app.core.db import _database_url, _engine_kwargs
 
 config = context.config
 
@@ -45,10 +45,14 @@ def run_migrations_online() -> None:
     # Injected programmatically — engine_from_config does NOT apply
     # ConfigParser interpolation, so the URL needs no % escaping.
     section["sqlalchemy.url"] = _database_url()
+    options = _engine_kwargs(section["sqlalchemy.url"])
+    options.pop("pool_size", None)
+    options.pop("max_overflow", None)
     connectable = engine_from_config(
         section,
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        **options,
     )
     with connectable.connect() as connection:
         context.configure(

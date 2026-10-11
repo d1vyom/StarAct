@@ -10,14 +10,13 @@ scope below. Keep Supabase Postgres and migrate authentication to **Supabase Aut
 The current application has not implemented this migration yet. The user approved the
 design at `docs/superpowers/specs/2026-10-11-staract-network-design.md` on 2026-10-11.
 The implementation plan is `docs/superpowers/plans/2026-10-11-staract-network-rebuild.md`,
-awaiting plan review and execution-method selection. Read the baseline
+approved for Native execution through executing-plans; continue task-by-task. Read the baseline
 at `docs/audits/2026-10-11-baseline.md` before implementation. Use Superpowers specification
 and TDD workflows, Ponytail simplification, and Codex Security review.
 
 Do not deploy to Vercel without explicit user permission. Root and frontend `vercel.json`
 disable automatic Git deployments while changes are committed and pushed for review.
-Never run the current `purge_db.py` against an assumed test target: it reads backend/.env
-directly and can select the live database despite process-environment overrides.
+Cleanup requires an explicit --database-url, defaults to dry-run and never reads .env. Use npm run test:e2e:local for disposable tests; never purge the hosted database after tests.
 
 ## 1. Project snapshot
 
@@ -28,7 +27,7 @@ chota hathi, tempo, mini-truck, truck) — earning commission on the **transport
 
 - Frontend: Next.js 16 (App Router, Turbopack) + React 19 + Tailwind CSS + next-themes (light/dark)
 - Backend: FastAPI + Pydantic v2 + SQLModel
-- Database: Supabase Postgres (transaction pooler, port 6543) + optional pgvector
+- Database: Supabase Postgres (transaction pooler, port 6543)
 - Migrations: Alembic (`backend/alembic/`), SQLModel metadata is the schema source of truth
 - Background jobs: FastAPI BackgroundTasks in dev (Celery-shaped signatures in `app/tasks.py`)
 - Hosting: Vercel (frontend), Render (API), Supabase (DB)
@@ -68,7 +67,7 @@ future prompts can reference them. The repo `opencode.json` already declares all
 cd backend
 pip install -r requirements.txt
 python -m uvicorn app.main:app --reload --port 8000     # docs: /docs
-python scripts/purge_db.py --yes                        # empty the DB after testing
+python scripts/purge_db.py --database-url sqlite:///EXPLICIT_TEST.db  # explicit dry run
 
 # Frontend
 cd frontend
@@ -78,14 +77,14 @@ npm run typecheck                                        # tsc --noEmit
 npm run lint                                             # eslint . (ESLint 9 flat config)
 npm run build                                            # production build (Turbopack)
 
-# E2E / visual (both servers must already be running)
+# E2E (runner owns isolated test services and data)
 cd frontend
 npx playwright install chromium                          # one-time
-npm run test:e2e                                         # light + dark + mobile projects
+npm run test:e2e:local                                   # light + dark + mobile projects
 node scripts/screenshots.cjs ../screenshots              # light/dark/mobile captures
 
-# Frontend API smoke (thorough, purges after itself)
-cd backend && python scripts/purge_db.py --yes && curl -s localhost:8000/api/health
+# Read-only API smoke
+curl -s localhost:8000/api/health
 ```
 
 ## 5. Conventions (do not break)
@@ -157,7 +156,7 @@ frontend/
   `npm run build`, and a Playwright run before claiming done.
 - DO keep `README.md` (user-facing), this file (agent-facing), and `docs/*` in sync with
   reality.
-- DO purge the database (`backend/scripts/purge_db.py`) after E2E runs.
+- DO use the isolated E2E runner, which removes its own temporary database; never purge development or hosted data for tests.
 - DO restart the frontend dev server after any dependency change. `npm install` rewrites
   `node_modules` and leaves a running `next dev` with a poisoned webpack cache, which surfaces
   as a wall of E2E timeouts. Recovery: kill whatever holds port 3000 (`netstat -ano | grep
@@ -174,11 +173,9 @@ frontend/
   future majors are deliberate, separate changes.
 - Supabase **transaction pooler** requires psycopg prepared statements to stay off
   (`prepare_threshold=None` in `core/db.py`). Removing that line breaks startup.
-- Embeddings are stored as JSON text; pgvector is enabled when available but not yet used
-  for indexing.
+- Embeddings are stored as JSON text and scored in Python. The unused pgvector package and extension initialization have been removed.
 - `OTP` still returns the code in the response when `DEMO_AUTH=true` (dev default). The SMS
-  sender is pluggable (`app/services/sms.py` — demo default, Twilio stub, `FIREBASE_*`
-  reserved); wire a provider and set `DEMO_AUTH=false` before production.
+  sender is pluggable (`app/services/sms.py` — demo default, Twilio stub); wire a provider and set `DEMO_AUTH=false` before production.
 - Workspace + order-action auth rides on hashed phone sessions (`PhoneSession`,
   `X-Session-Token` header) — see `app/api/routers/auth.py`. Throttled: 3 codes/15 min/phone.
 - Alembic is the schema-change path: edit `models.py`, then

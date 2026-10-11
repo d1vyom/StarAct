@@ -1,4 +1,4 @@
-"""Database engine/session — Supabase Postgres + pgvector ready."""
+"""Database engine/session — Supabase Postgres."""
 
 from collections.abc import Generator
 
@@ -58,13 +58,6 @@ def create_db_and_tables() -> None:
     from app import models  # noqa: F401 — register tables
 
     eng = _get_engine()
-    if str(eng.url).startswith("postgresql"):
-        try:
-            with eng.connect() as conn:
-                conn.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS vector")
-                conn.commit()
-        except Exception:
-            pass
     SQLModel.metadata.create_all(eng)
 
 

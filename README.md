@@ -1,6 +1,8 @@
 # StarAct
 
-Hyperlocal B2B marketplace + fulfillment for Meerut's **paper & packaging** trade.
+Hyperlocal B2B network, supply/demand marketplace and local logistics for **all business categories in Meerut**.
+
+The approved rebuild is in progress on `codex/staract-network-rebuild`; the current legacy UI still reflects the paper trade. Managed Supabase Auth and the new network flows are implementation tasks, not released features. See the approved plan below. Automatic Vercel deployments are disabled; localhost review comes first.
 
 Buyers post plain-language requirements → verified local suppliers are matched →
 orders are fulfilled by local transport partners (e-rickshaw, auto, cab, chota hathi,
@@ -15,7 +17,7 @@ team imports a spreadsheet after field visits, then verifies listings by phone.
 |---|---|
 | Frontend | Next.js 16 (App Router, Turbopack), React 19, Tailwind CSS, next-themes, lucide-react |
 | Backend | FastAPI, Pydantic v2, SQLModel |
-| Database | Supabase Postgres (transaction pooler) + Alembic migrations + optional pgvector |
+| Database | Supabase Postgres (transaction pooler) + Alembic migrations |
 | Auth | OTP phone sessions (hashed tokens, throttled) — pluggable SMS sender |
 | Jobs | FastAPI `BackgroundTasks` (Celery-shaped for a later move) |
 | Import | openpyxl (`.xlsx`), stdlib `csv` |
@@ -103,19 +105,19 @@ cd frontend && npm run typecheck && npm run lint && npm run build
 # Database migrations (edit models first, then)
 cd backend && alembic revision --autogenerate -m "..." && alembic upgrade head
 
-# E2E — start both servers first (light, dark and mobile projects)
-cd frontend && npm run test:e2e
-cd frontend && node scripts/screenshots.cjs ../screenshots
+# E2E — creates isolated services/database and removes test data automatically
+cd frontend && npm run test:e2e:local
 
-# Return the database to its empty production state after testing
-cd backend && python scripts/purge_db.py --yes
+# Explicit cleanup, dry run first; never point tests at hosted data
+cd backend && python scripts/purge_db.py --database-url sqlite:///EXPLICIT_TEST.db
+# Add --execute --confirm EXPLICIT_TEST.db only for the intended test store
 ```
 
 CI (`.github/workflows/ci.yml`) runs the backend boot check, frontend checks and the E2E
 suite on every push — the CI API uses a throwaway SQLite database, so it never touches
 production data.
 
-The E2E suite writes real rows to the API. Always finish with `purge_db.py`.
+Use the isolated E2E runner. Direct Playwright runs require explicit loopback URLs, run ID and a test admin token; they never read backend/.env.
 
 ## Docs
 
@@ -124,4 +126,4 @@ The E2E suite writes real rows to the API. Always finish with `purge_db.py`.
 - [docs/TECH.md](docs/TECH.md) — architecture, API surface, database notes
 - [docs/DESIGN.md](docs/DESIGN.md) — screens, tokens, motion, accessibility
 - [docs/ONBOARDING.md](docs/ONBOARDING.md) — verification and field-visit import
-- [PENDING.md](PENDING.md) — open work and known issues
+- [Approved implementation plan](docs/superpowers/plans/2026-10-11-staract-network-rebuild.md) — active rebuild tasks

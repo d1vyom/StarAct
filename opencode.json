@@ -22,7 +22,7 @@
         "npx",
         "-y",
         "@modelcontextprotocol/server-filesystem",
-        "/mnt/d/Projects/StarAct"
+        "D:/Projects/StarAct"
       ],
       "enabled": true
     }
