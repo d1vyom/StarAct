@@ -1,6 +1,6 @@
 # StarAct local business network — proposed rebuild specification
 
-Date: 2026-10-11. Status: written specification awaiting user review.
+Date: 2026-10-11. Status: approved by the user on 2026-10-11.
 Baseline: `8c4eaac`; audit: `docs/audits/2026-10-11-baseline.md`.
 This document defines the proposed behavior and milestone order. The detailed TDD
 implementation plan follows written-spec approval under the requested Superpowers workflow.

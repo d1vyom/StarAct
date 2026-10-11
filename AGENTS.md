@@ -7,8 +7,10 @@
 
 The user now requests **all business categories in Meerut**, superseding the paper-only
 scope below. Keep Supabase Postgres and migrate authentication to **Supabase Auth**.
-The current application has not implemented this migration yet. Review the proposed
-design at `docs/superpowers/specs/2026-10-11-staract-network-design.md` and the baseline
+The current application has not implemented this migration yet. The user approved the
+design at `docs/superpowers/specs/2026-10-11-staract-network-design.md` on 2026-10-11.
+The implementation plan is `docs/superpowers/plans/2026-10-11-staract-network-rebuild.md`,
+awaiting plan review and execution-method selection. Read the baseline
 at `docs/audits/2026-10-11-baseline.md` before implementation. Use Superpowers specification
 and TDD workflows, Ponytail simplification, and Codex Security review.
 
