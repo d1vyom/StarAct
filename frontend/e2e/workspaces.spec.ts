@@ -9,7 +9,7 @@ test('controlled workspace refreshes counts, preserves order filter and signs ou
   await page.route('**/api/backend/workspace/orders?*',r=>{expect(['all','sell']).toContain(new URL(r.request().url()).searchParams.get('role'));return r.fulfill({json:{items:[],total:0,page:1,page_size:20}});});
   await page.route('**/auth/sign-out',r=>{signedIn=false;return r.fulfill({json:{ok:true}});});
   await page.goto('/workspace');
-  await expect(page.getByRole('heading',{name:'Your local business, connected.'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Keep your business moving.'})).toBeVisible();
   await expect(page.getByText('1 business awaiting review')).toBeVisible();count=2;
   await page.getByRole('button',{name:'Refresh workspace'}).click();
   await expect(page.getByText('2 businesses awaiting review')).toBeVisible();await page.screenshot({path:test.info().outputPath('overview.png'),fullPage:true,animations:'disabled'});
@@ -18,6 +18,24 @@ test('controlled workspace refreshes counts, preserves order filter and signs ou
   await expect(page.getByLabel('Order role')).toHaveValue('sell');
   await expect(page.getByText('No orders in this view.')).toBeVisible();
   await page.getByRole('button',{name:'Sign out',exact:true}).click();await expect(page).toHaveURL(/sign-in/);
+});
+
+test('business ledger shows real recent orders and listings with recorded delivery progress',async({page},info)=>{
+  const timestamp='2026-10-12T10:00:00Z';
+  await page.route('**/api/session*',r=>r.fulfill({json:{user:{id:'11111111-1111-4111-8111-111111111111'},configured:true,csrfToken:'a'.repeat(64)}}));
+  await page.route('**/api/backend/workspace/overview',r=>r.fulfill({json:{businesses:1,posts:1,inquiries:1,buy_orders:1,sell_orders:0,jobs:0,vehicles:0,pending_businesses:0,pending_vehicles:0}}));
+  await page.route('**/api/backend/workspace/orders?*',r=>r.fulfill({json:{items:[{id:4,buyer_name:'Meerut buyer',supplier_name:'Local supplier',rfq_summary:'Industrial supplies for collection',status:'in_transit',created_at:timestamp,booking:{id:5,status:'picked_up',created_at:timestamp,accepted_at:timestamp,picked_up_at:timestamp,delivered_at:null},permitted_actions:[]}],total:1,page:1,page_size:3}}));
+  await page.route('**/api/backend/workspace/posts?*',r=>r.fulfill({json:{items:[{id:8,title:'Local industrial supplies',kind:'supply',visibility:'public',post_state:'open'}],total:1,page:1,page_size:3}}));
+  await page.goto('/workspace');
+  const nav=page.getByRole('navigation',{name:'Workspace',exact:true});
+  for(const name of ['Overview','Businesses','Listings','Messages','Orders','Vehicles & jobs'])await expect(nav.getByRole('link',{name,exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Current order',exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:'Local industrial supplies',exact:true})).toBeVisible();
+  const progress=page.getByRole('list',{name:'Delivery progress'});
+  await expect(progress.getByText('Picked up',{exact:true})).toBeVisible();
+  await expect(progress.getByText('Awaiting this step')).toHaveCount(1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.screenshot({path:info.outputPath('business-ledger.png'),fullPage:false,animations:'disabled'});
 });
 test('controlled empty account has setup actions and old supplier link reaches orders',async({page})=>{
   await page.route('**/api/session*',r=>r.fulfill({json:{user:{id:'11111111-1111-4111-8111-111111111111'},configured:true,csrfToken:'a'.repeat(64)}}));

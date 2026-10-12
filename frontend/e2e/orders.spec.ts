@@ -44,6 +44,18 @@ test('order progress labels and timestamps remain readable in both themes',async
   }));
   for(const ratio of ratios)expect(ratio).toBeGreaterThanOrEqual(4.5);
 });
+
+test('legacy delivery timestamps stay unknown and long private terms reflow',async({page})=>{
+ await page.setViewportSize({width:360,height:800});
+ await page.route('**/api/backend/orders/4',r=>r.fulfill({json:{id:4,buyer_name:'Buyer'.repeat(35),supplier_name:'Supplier'.repeat(35),rfq_summary:'Private supplies',agreed_quantity:'cartons'.repeat(25),agreed_details:'Details'.repeat(100),agreed_amount:'123.40',status:'in_transit',created_at:'2026-10-12T10:00:00Z',accepted_at:null,delivered_at:null,booking:{id:5,status:'picked_up',partner_name:'Local tempo',fare:'55.00',created_at:'2026-10-12T10:00:00Z',accepted_at:null,picked_up_at:null,delivered_at:null,permitted_actions:[]},permitted_actions:[],can_request_transport:false}}));
+ await page.goto('/orders/4');
+ const progress=page.getByRole('list',{name:'Delivery progress'});await expect(progress).toBeVisible();
+ await expect(progress.getByText('Not recorded')).toHaveCount(2);
+ await expect(progress.getByText('Awaiting this step')).toHaveCount(1);
+ await expect(page.getByRole('button',{name:/Record pickup|Mark delivered|Request delivery|Accept order/})).toHaveCount(0);
+ const overflow=await page.locator('main *').evaluateAll(elements=>elements.filter(el=>el.getBoundingClientRect().right>innerWidth+1).map(el=>`${el.tagName}.${el.className}`));
+ expect(overflow).toEqual([]);
+});
 test('controlled inquiry agreement confirms a trade without payment',async({page})=>{
   const thread={id:9,post_id:7,post_kind:'supply',title:'Wholesale supplies available',post_business_id:1,responding_business_id:2,post_business_name:'Local seller',responding_business_name:'Local buyer',your_business_id:2};
   await page.route('**/api/backend/inquiries/9',r=>r.fulfill({json:thread}));

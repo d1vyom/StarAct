@@ -105,3 +105,6 @@ html { scroll-padding-block: 6rem; }
   :where(input,select,textarea,button,a):focus { scroll-margin-bottom: 6rem; }
 }
 body:has(.account-screen) > footer { display: none; }
+
+/* Unlike break-word, anywhere also reduces a grid item's intrinsic minimum. */
+.break-words { overflow-wrap: anywhere; }
