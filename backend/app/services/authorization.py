@@ -17,6 +17,7 @@ def require_owned_rfq(session: Session, id: int, principal: Principal) -> RFQ:
     row = session.get(RFQ, id)
     if not row or row.owner_id != principal.user_id:
         raise HTTPException(404, 'Requirement not found')
+    require_owned_business(session, row.business_id or row.buyer_id, principal)
     return row
 
 

@@ -10,7 +10,7 @@ from app.services.identity import Principal
 from app.services.authorization import require_owned_business, require_verified_business
 from app.services.admission import consume_quota
 from app.services.categories import CATEGORIES
-from app.services.marketplace import public_posts, post_out, post_page, owned_post, post_business, matching_expired
+from app.services.marketplace import public_posts, owned_posts, post_out, post_page, owned_post, post_business, matching_expired
 from app.tasks import generate_rfq_embedding_and_matches
 from app.api.routers.rfq import matches as legacy_matches
 
@@ -35,7 +35,7 @@ def list_posts(kind: str = '', category: str = '', locality: str = Query('',max_
 
 @router.get('/api/workspace/posts')
 def own_posts(page: int = Query(1,ge=1),page_size: int = Query(20,ge=1,le=100), principal: Principal = Depends(require_user), session: Session = Depends(get_session)):
-    return post_page(session,select(RFQ).where(RFQ.owner_id == principal.user_id).order_by(RFQ.created_at.desc(),RFQ.id.desc()),page,page_size,True)
+    return post_page(session,owned_posts(principal).order_by(RFQ.created_at.desc(),RFQ.id.desc()),page,page_size,True)
 
 
 @router.post('/api/posts')
@@ -56,7 +56,7 @@ def create_post(payload: PostCreate, background: BackgroundTasks, principal: Pri
 @router.get('/api/posts/{post_id}')
 def get_post(post_id: int, principal: Principal | None = Depends(optional_user), session: Session = Depends(get_session)):
     row = session.get(RFQ,post_id)
-    if principal and row and row.owner_id == principal.user_id:
+    if principal and row and session.exec(owned_posts(principal).where(RFQ.id == post_id)).first():
         return post_out(row,session.get(Business,row.business_id or row.buyer_id),True)
     row = session.exec(public_posts().where(RFQ.id == post_id)).first()
     if not row: raise HTTPException(404,'Post not found')

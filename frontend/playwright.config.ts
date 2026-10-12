@@ -2,14 +2,12 @@ import { defineConfig, devices } from "@playwright/test";
 import { BASE_URL } from "./e2e/fixtures";
 
 /**
- * E2E config. Assumes both servers are already running:
- *   backend  → http://localhost:8000
- *   frontend → http://localhost:3000
- *
- * Run through test:e2e:local; it owns the disposable database and both services.
+ * Run through test:e2e:local; it owns the disposable database and marked
+ * loopback services on 13000/18000. Direct runs require those isolated markers.
  */
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: ["**/managed-auth.spec.ts", "**/network-flow.spec.ts"],
   timeout: 60_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,

@@ -7,6 +7,7 @@ from app.api.serializers import business_out, partner_out, page_rows
 from app.core.db import get_session
 from app.models import Business, TransportPartner, RFQ, Inquiry, Order, Booking
 from app.services.identity import Principal
+from app.services.marketplace import owned_posts
 
 router = APIRouter(prefix='/api/workspace', tags=['workspace'])
 
@@ -30,7 +31,7 @@ def overview(principal:Principal=Depends(require_user),session:Session=Depends(g
         pending_businesses=count(Business,Business.owner_id==principal.user_id,Business.verification_state!='verified'),
         vehicles=count(TransportPartner,TransportPartner.owner_id==principal.user_id),
         pending_vehicles=count(TransportPartner,TransportPartner.owner_id==principal.user_id,TransportPartner.verified==False),
-        posts=count(RFQ,RFQ.owner_id==principal.user_id),
+        posts=session.exec(select(func.count()).select_from(owned_posts(principal).subquery())).one(),
         inquiries=count(Inquiry,or_(Inquiry.post_business_id.in_(own),Inquiry.responding_business_id.in_(own))),
         buy_orders=count(Order,Order.needs_review==False,Order.buyer_id.in_(own)),
         sell_orders=count(Order,Order.needs_review==False,Order.supplier_id.in_(own)),

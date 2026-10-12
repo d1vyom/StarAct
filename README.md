@@ -53,6 +53,10 @@ npm run test:e2e:local
 
 Browser tests own temporary SQLite, random credentials, marked loopback services on 13000/18000 and private temporary artifacts. Controlled UI fixtures do not prove provider integration. Real Auth tests require an isolated loopback provider and disable credential-bearing screenshots/traces.
 
+For the real account and three-account trade rehearsal, start Docker and export `E2E_POSTGRES_URL` selecting only a disposable loopback PostgreSQL `staract_test` control database, then run `npm run test:auth:local`. The pinned Supabase CLI creates a temporary local Auth project with ES256 signing, confirmed email, Mailpit and short test tokens. The runner creates/migrates a separate UUID database and removes it only after verifying its ownership marker. It stops its own Auth project on exit. To reuse an existing dedicated test provider, set `STARACT_AUTH_PROJECT` to its local directory; it must have ES256 signing, 60-second JWTs, confirmed email, Mailpit and the 13000 callback allowlist. Reused containers remain running. Local SMTP quotas are deliberately raised for tests and are not public service capacity. Do not point this command at hosted data.
+
+`node scripts/screenshots.cjs` captures the localhost preview in both themes and mobile sizes to a temporary directory outside Git. Override `SCREENSHOT_BASE_URL` only for another loopback preview.
+
 ## Capacity and release
 
 Verified 2026-10-12: Supabase Free includes unlimited registered users, **50,000 monthly active users**, 500 MB database and 5 GB egress. Projects pause after one inactive week; two active projects are allowed. These are separate capacity limits. [Official pricing](https://supabase.com/pricing). Public email registration requires custom SMTP with its own quota; the default sender only supports team recipients. [SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp).

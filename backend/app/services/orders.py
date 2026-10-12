@@ -3,12 +3,39 @@ from fastapi import HTTPException
 from sqlmodel import select
 from sqlalchemy import update, or_
 from sqlalchemy.exc import IntegrityError
-from app.models import Business, RFQ, Match, Order, Inquiry, Booking, utcnow
+from app.models import Business, RFQ, Match, Order, Inquiry, Booking, AdminAudit, utcnow
 from app.services.authorization import require_owned_business, require_verified_business, require_order_participant
 from app.services.marketplace import public_posts
 
 TERMINAL={'cancelled','declined','delivered'}
 TRANSITIONS={'confirmed':{'accepted','declined','cancelled'},'accepted':{'in_transit','declined','cancelled'},'in_transit':{'delivered'}}
+
+
+def team_transition(session, order_id, target, reason):
+    row=session.exec(select(Order).where(Order.id==order_id).with_for_update().execution_options(populate_existing=True)).first()
+    if not row: raise HTTPException(404,'Order not found')
+    if row.needs_review or target not in {'accepted','declined','cancelled'} or target not in TRANSITIONS.get(row.status,set()):
+        raise HTTPException(409,'Use participant delivery actions or legacy evidence review')
+    bookings=session.exec(select(Booking).where(Booking.order_id==row.id).with_for_update().execution_options(populate_existing=True)).all()
+    if any(b.needs_review or b.status=='legacy_booked' or b.picked_up_at or b.status in {'picked_up','delivered'} for b in bookings):
+        raise HTTPException(409,'Recorded or unresolved delivery requires evidence review')
+    if target=='accepted':
+        buyer=session.get(Business,row.buyer_id);supplier=session.get(Business,row.supplier_id)
+        require_verified_business(buyer,'buyer');require_verified_business(supplier,'supplier')
+        if buyer.owner_id==supplier.owner_id: raise HTTPException(409,'Distinct business owners are required')
+    if target=='declined' and any(b.accepted_at or b.status=='accepted' for b in bookings):
+        raise HTTPException(409,'An accepted delivery prevents supplier decline')
+    now=utcnow();row.status=target;setattr(row,{'accepted':'accepted_at','declined':'declined_at','cancelled':'cancelled_at'}[target],now)
+    if target in {'cancelled','declined'}:
+        for booking in bookings:
+            if booking.status in {'requested','accepted'}:
+                booking.status='cancelled';booking.cancelled_at=now;booking.cancelled_by=None
+                session.add(booking);session.add(AdminAudit(action='order_status',entity_type='booking',entity_id=booking.id,reason=reason))
+        demand=session.get(RFQ,row.rfq_id)
+        if demand: demand.status='matched';session.add(demand)
+    session.add(row);session.add(AdminAudit(action='order_status',entity_type='order',entity_id=row.id,reason=reason))
+    session.commit();session.refresh(row)
+    return row
 
 
 def active_order(session,demand_id=None,inquiry_id=None):

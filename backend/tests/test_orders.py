@@ -69,11 +69,49 @@ def test_current_verification_and_unsafe_terms(as_user,user_a,user_b,business,po
 
 def test_team_override_requires_a_reason_and_is_audited(client,admin_headers,user_a,user_b,business,post,db):
     buyer,seller,demand=trade(user_a,user_b,business,post,db)
-    order=Order(rfq_id=demand.id,buyer_id=buyer.id,supplier_id=seller.id,status='in_transit');db.add(order);db.commit();db.refresh(order)
-    assert client.post(f'/api/orders/{order.id}/status',headers=admin_headers,json={'status':'delivered'}).status_code == 422
-    result=client.post(f'/api/orders/{order.id}/status',headers=admin_headers,json={'status':'delivered','reason':'Manually verified delivery evidence'})
+    order=Order(rfq_id=demand.id,buyer_id=buyer.id,supplier_id=seller.id,status='confirmed');db.add(order);db.commit();db.refresh(order)
+    assert client.post(f'/api/orders/{order.id}/status',headers=admin_headers,json={'status':'cancelled'}).status_code == 422
+    result=client.post(f'/api/orders/{order.id}/status',headers=admin_headers,json={'status':'cancelled','reason':'Manually verified cancellation evidence'})
     assert result.status_code == 200
-    assert db.exec(select(AdminAudit)).one().reason == 'Manually verified delivery evidence'
+    assert db.exec(select(AdminAudit)).one().reason == 'Manually verified cancellation evidence'
+
+
+def test_team_cancellation_retires_active_booking_and_reopens_demand(client,admin_headers,user_a,user_b,user_c,business,post,db):
+    buyer,seller,demand=trade(user_a,user_b,business,post,db)
+    demand.status='ordered'
+    order=Order(rfq_id=demand.id,buyer_id=buyer.id,supplier_id=seller.id,status='accepted')
+    vehicle=TransportPartner(owner_id=user_c,name='Isolated driver',verified=True)
+    db.add_all([demand,order,vehicle]);db.commit();db.refresh(order);db.refresh(vehicle)
+    booking=Booking(order_id=order.id,transport_partner_id=vehicle.id,status='accepted',requester_id=user_a)
+    db.add(booking);db.commit();db.refresh(booking)
+    result=client.post(f'/api/orders/{order.id}/status',headers=admin_headers,json={'status':'cancelled','reason':'Reviewed cancellation before pickup'})
+    assert result.status_code == 200
+    db.expire_all()
+    assert db.get(Booking,booking.id).status == 'cancelled'
+    assert db.get(Booking,booking.id).cancelled_at is not None
+    assert db.get(Booking,booking.id).cancelled_by is None
+    assert db.get(RFQ,demand.id).status == 'matched'
+    assert {(a.entity_type,a.entity_id) for a in db.exec(select(AdminAudit)).all()} == {('order',order.id),('booking',booking.id)}
+
+
+def test_team_cannot_bypass_assigned_transporter_or_recorded_pickup(client,admin_headers,user_a,user_b,user_c,business,post,db):
+    from app.models import utcnow
+    buyer,seller,demand=trade(user_a,user_b,business,post,db)
+    order=Order(rfq_id=demand.id,buyer_id=buyer.id,supplier_id=seller.id,status='accepted')
+    vehicle=TransportPartner(owner_id=user_c,name='Isolated driver',verified=True)
+    db.add_all([order,vehicle]);db.commit();db.refresh(order);db.refresh(vehicle)
+    booking=Booking(order_id=order.id,transport_partner_id=vehicle.id,status='picked_up',picked_up_at=utcnow())
+    db.add(booking);db.commit();db.refresh(booking)
+    url=f'/api/orders/{order.id}/status'
+    for target in ['cancelled','declined','in_transit']:
+        assert client.post(url,headers=admin_headers,json={'status':target,'reason':'Reviewed operator evidence'}).status_code == 409
+    order.status='in_transit';db.add(order);db.commit()
+    assert client.post(url,headers=admin_headers,json={'status':'delivered','reason':'Reviewed operator evidence'}).status_code == 409
+    db.expire_all()
+    assert db.get(Order,order.id).status == 'in_transit'
+    assert db.get(Booking,booking.id).status == 'picked_up'
+    assert db.get(Booking,booking.id).delivered_at is None
+    assert not db.exec(select(AdminAudit)).all()
 
 
 def test_decline_stays_blocked_after_an_accepted_job_is_cancelled(as_user,user_a,user_b,user_c,business,post,db):

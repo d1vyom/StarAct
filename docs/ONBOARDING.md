@@ -10,10 +10,12 @@ The default sender only supports team recipients; public email registration need
 
 ## Profiles and field visits
 
-All categories in Meerut are accepted. Businesses and vehicles start pending, including buyers; team verification with a reason enables commerce. Ownership uses account UUIDs, never contact matching. Public contact requires consent; precise addresses/GST stay private.
+All categories in Meerut are accepted. Businesses and vehicles start pending, including buyers; team verification with a reason enables commerce. Ownership uses account UUIDs, never contact matching. Public contact requires consent; precise coordinates, addresses and GST stay private. Transferring a business profile revokes the former owner's private post access; it does not silently reassign the original author's historical private posts. Those posts remain preserved for separately reviewed reconciliation.
 
 Transporters manage vehicles/availability and assigned jobs in /transport. Pausing prevents new bookings. Revocation blocks new commerce/acceptance while preserving authorized history and picked-up delivery completion.
 
-Team imports authorized CSV/XLSX using the blank template: maximum 5 MiB, 2,000 rows, bounded expanded ZIP content and validated headers. Row savepoints isolate errors. Persisted background jobs expose queued/running/succeeded/failed/interrupted states, one automatic transient retry and five-minute stale recovery. Terminal processing clears raw bytes.
+Team imports authorized CSV/XLSX using the blank template: maximum 5 MiB, 2,000 data rows, bounded expanded ZIP content and validated headers. XLSX sheets also require declared dimensions within 2,001 physical rows and 32 columns, with 64,032 cells across imported sheets; remove trailing formatting or resave dimensionless exports using the template. Row savepoints isolate errors. Persisted background jobs expose queued/running/succeeded/failed/interrupted states, one automatic transient retry and five-minute stale recovery. Terminal processing clears raw bytes.
+
+Audited team order overrides keep order, unpicked active bookings and demand state consistent in one transaction. They cannot record pickup/delivery or cancel recorded pickup; the assigned transporter records those actions. Legacy records use the separate evidence review flow.
 
 Import identity keys make repetition idempotent, never update owned profiles or infer ownership. Imported/legacy listings remain owner-null until evidence-backed explicit UUID assignment with an audit reason. Reconcile legacy trades without inventing actors, pickup or commission rates; see TECH.

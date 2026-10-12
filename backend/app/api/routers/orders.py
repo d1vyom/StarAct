@@ -1,27 +1,18 @@
 """Participant-only legacy orders; managed fulfillment replaces direct delivery."""
-from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session, select
 from app.api.deps import require_user, require_admin
 from app.api.serializers import order_out, order_outputs, page_rows
 from app.core.db import get_session
-from app.models import Business, Order, RFQ, Inquiry, AdminAudit
+from app.models import Business, Order, RFQ, Inquiry
 from app.schemas import OrderCreate, SupplyOrderCreate, InquiryOrderCreate, OrderOut, OrderStatusUpdate
 from app.services.identity import Principal
 from app.services.authorization import require_order_participant
 
-from app.services.orders import create_demand_order, create_supply_order, transition_order, TRANSITIONS
+from app.services.orders import create_demand_order, create_supply_order, transition_order, team_transition
 from app.services.inquiries import require_thread_participant
 
 router = APIRouter(tags=['orders'])
-
-
-def apply_transition(order: Order, target: str) -> Order:
-    if target not in TRANSITIONS.get(order.status, set()): raise HTTPException(409, 'Invalid order transition')
-    order.status = target
-    field = {'accepted': 'accepted_at', 'declined': 'declined_at', 'cancelled': 'cancelled_at', 'delivered': 'delivered_at'}.get(target)
-    if field: setattr(order, field, datetime.now(timezone.utc))
-    return order
 
 
 @router.post('/api/orders', response_model=OrderOut)
@@ -101,9 +92,4 @@ def retired_delivery(order_id: int, principal: Principal = Depends(require_user)
 
 @router.post('/api/orders/{order_id}/status', response_model=OrderOut, dependencies=[Depends(require_admin)])
 def team_status(order_id: int, payload: OrderStatusUpdate, session: Session = Depends(get_session)):
-    row = session.exec(select(Order).where(Order.id == order_id).with_for_update()).first()
-    if not row: raise HTTPException(404, 'Order not found')
-    apply_transition(row, payload.status)
-    session.add(row); session.add(AdminAudit(action='order_status', entity_type='order', entity_id=row.id, reason=payload.reason))
-    session.commit(); session.refresh(row)
-    return order_out(row, session)
+    return order_out(team_transition(session,order_id,payload.status,payload.reason),session)

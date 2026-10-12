@@ -57,3 +57,18 @@ test('JSON bodies are bounded even without a trustworthy content-length', async 
   const response = await forwardApi(new NextRequest('https://staract.test/api/backend/admin/import', { method: 'POST', headers: { origin: 'https://staract.test', cookie: `staract-admin=isolated; staract-csrf=${csrf}`, 'x-csrf-token': csrf, 'content-type': 'application/json' }, body: JSON.stringify({ text: 'x'.repeat(65536) }) }), ['admin', 'import']);
   expect(response.status).toBe(413);
 });
+
+test('empty streamed action posts reach upstream without a JSON content type', async () => {
+  process.env.APP_ORIGIN = 'https://staract.test';
+  process.env.API_URL = 'http://127.0.0.1:18000';
+  const csrf = 'a'.repeat(64);
+  global.fetch = async (_url, init) => {
+    expect(init?.method).toBe('POST'); expect(init?.body).toBeUndefined();
+    return Response.json({job_id: 1});
+  };
+  const response = await forwardApi(new NextRequest('https://staract.test/api/backend/admin/import/1/retry', {
+    method: 'POST', body: '', headers: {origin:'https://staract.test', cookie:`staract-admin=isolated; staract-csrf=${csrf}`, 'x-csrf-token':csrf},
+  }), ['admin','import','1','retry']);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({job_id:1});
+});

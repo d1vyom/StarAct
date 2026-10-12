@@ -73,8 +73,8 @@ export async function forwardApi(request: NextRequest, path: string[]): Promise<
     if (!['GET', 'HEAD'].includes(request.method)) {
       const contentType = request.headers.get('content-type') || '';
       const multipart = route === 'admin/import' && contentType.startsWith('multipart/form-data;');
-      if (request.body && !multipart && !contentType.startsWith('application/json')) throw new HttpError(415, 'Send a JSON request');
       body = await boundedBody(request, multipart ? 5 * 1024 * 1024 + 65536 : 65536);
+      if (body.length && !multipart && !contentType.startsWith('application/json')) throw new HttpError(415, 'Send a JSON request');
       if (body.length) headers.set('Content-Type', contentType);
     }
     const upstream = await fetch(upstreamUrl(route, request.nextUrl.search), {

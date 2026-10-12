@@ -14,6 +14,8 @@ from app.services.fares import VEHICLE_FARES
 
 MAX_BYTES=5*1024*1024
 MAX_ROWS=2000
+MAX_COLUMNS=32
+MAX_CELLS=(MAX_ROWS+1)*MAX_COLUMNS
 BUSINESS_HEADERS=['name','type','category','description','address','phone','gst_number','verification_state','locality']
 TRANSPORT_HEADERS=['name','phone','vehicle_type','service_area','verified']
 
@@ -40,9 +42,16 @@ def document_rows(data,filename):
         wb=load_workbook(BytesIO(data),read_only=True,data_only=True)
         try:
             if not {'Businesses','Transporters'}.intersection(wb.sheetnames): raise ValueError('Expected field-visit sheets are missing')
+            physical_cells=0
             for sheet,kind in [('Businesses','business'),('Transporters','transporter')]:
                 if sheet not in wb.sheetnames: continue
-                it=wb[sheet].iter_rows(values_only=True);headers=[str(v or '').strip() for v in next(it,())]
+                worksheet=wb[sheet]
+                height,width=worksheet.max_row,worksheet.max_column
+                if not height or not width or height>MAX_ROWS+1 or width>MAX_COLUMNS:
+                    raise ValueError('Workbook exceeds physical limits: 2001 rows and 32 columns per sheet; save a bounded worksheet')
+                physical_cells+=height*width
+                if physical_cells>MAX_CELLS: raise ValueError('Workbook exceeds physical cell budget')
+                it=worksheet.iter_rows(max_row=height,max_col=width,values_only=True);headers=[str(v or '').strip() for v in next(it,())]
                 if not {'name','phone'}<=set(headers): raise ValueError('Required name and phone headers are missing')
                 for n,values in enumerate(it,2):
                     if not any(v is not None for v in values): continue

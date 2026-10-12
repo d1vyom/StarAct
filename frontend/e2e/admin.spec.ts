@@ -1,6 +1,6 @@
 import {test,expect,ADMIN_TOKEN} from './fixtures';
 import {randomUUID} from 'node:crypto';
-test.use({actionTimeout:10000});
+test.use({actionTimeout:10000,trace:'off',screenshot:'off',video:'off'});
 test.beforeEach(async({page},info)=>{if(info.project.name.includes('dark'))await page.addInitScript(()=>localStorage.setItem('theme','dark'));});
 test('real team cookie protects imports and audited business review',async({page},info)=>{
  await page.goto('/admin');await page.getByLabel('Admin token').fill(ADMIN_TOKEN);await page.getByRole('button',{name:'Open team workspace'}).click();

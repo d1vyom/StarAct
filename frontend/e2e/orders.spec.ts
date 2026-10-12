@@ -29,6 +29,21 @@ test('controlled buyer cancellation and recoverable conflict',async({page})=>{
   await expect(page.getByText('Order status: cancelled',{exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+test('order progress labels and timestamps remain readable in both themes',async({page})=>{
+  await page.route('**/api/backend/orders/4',r=>r.fulfill({json:{id:4,buyer_name:'Buyer',supplier_name:'Supplier',rfq_summary:'Private agreed supplies',status:'delivered',created_at:'2026-10-12T10:00:00Z',accepted_at:'2026-10-12T10:01:00Z',delivered_at:'2026-10-12T10:03:00Z',booking:null,permitted_actions:[]}}));
+  await page.goto('/orders/4');
+  const progress=page.getByRole('list',{name:'Order progress'});await expect(progress).toBeVisible();
+  const ratios=await progress.locator('p').evaluateAll(elements=>elements.map(el=>{
+    const luminance=(color:string)=>{
+      const c=(color.match(/[\d.]+/g)||[]).slice(0,3).map(Number).map(n=>{const v=n/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});
+      return c[0]*.2126+c[1]*.7152+c[2]*.0722;
+    };
+    const foreground=luminance(getComputedStyle(el).color),background=luminance(getComputedStyle(el.closest('li')!).backgroundColor);
+    return (Math.max(foreground,background)+.05)/(Math.min(foreground,background)+.05);
+  }));
+  for(const ratio of ratios)expect(ratio).toBeGreaterThanOrEqual(4.5);
+});
 test('controlled inquiry agreement confirms a trade without payment',async({page})=>{
   const thread={id:9,post_id:7,post_kind:'supply',title:'Wholesale supplies available',post_business_id:1,responding_business_id:2,post_business_name:'Local seller',responding_business_name:'Local buyer',your_business_id:2};
   await page.route('**/api/backend/inquiries/9',r=>r.fulfill({json:thread}));

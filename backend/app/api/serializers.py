@@ -13,6 +13,8 @@ def business_out(b: Business) -> BusinessOut:
 def public_business_out(b: Business) -> PublicBusiness:
     values = PublicBusiness.model_validate(b, from_attributes=True)
     values.phone = b.phone if b.publish_contact else None
+    values.lat = None
+    values.lng = None
     return values
 
 

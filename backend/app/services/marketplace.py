@@ -19,6 +19,11 @@ def public_posts():
         Business.owner_id.is_not(None), RFQ.owner_id == Business.owner_id)
 
 
+def owned_posts(principal):
+    return select(RFQ).join(Business, Business.id == func.coalesce(RFQ.business_id, RFQ.buyer_id)).where(
+        RFQ.owner_id == principal.user_id, Business.owner_id == principal.user_id)
+
+
 def owned_post(session, post_id, principal):
     row = session.exec(select(RFQ).where(RFQ.id == post_id, RFQ.owner_id == principal.user_id).with_for_update()).first()
     if not row: raise HTTPException(404, 'Post not found')

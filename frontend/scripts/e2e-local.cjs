@@ -26,6 +26,12 @@ const env = { ...process.env,
 env.E2E_ADMIN_TOKEN = env.ADMIN_TOKEN;
 const children = [];
 const handles = [];
+let postgresCreated=false;
+function postgres(action){
+  const result=spawnSync('python',['scripts/e2e_database.py',action,runId],{cwd:backend,env,encoding:'utf8',windowsHide:true});
+  if(result.status!==0)throw new Error('Isolated PostgreSQL operation failed; refusing an alternate target');
+  return result.stdout.trim();
+}
 function service(command, args, cwd, label) {
   const fd = openSync(path.join(output, `${label}.log`), 'w'); handles.push(fd);
   const child = spawn(command, args, { cwd, env, stdio: ['ignore', fd, fd], windowsHide: true, detached:process.platform!=='win32' });
@@ -54,6 +60,7 @@ async function stopOwned() {
   await Promise.all(children.map(child => child.closed));
   for (const fd of handles) closeSync(fd);
   restoreGeneratedFiles(frontend,runId,sourceSnapshot);
+  if(postgresCreated){postgres('drop');postgresCreated=false;}
   for (const suffix of ['', '-wal', '-shm', '-journal']) {
     const target = db + suffix;
     if (path.dirname(target) !== output) throw new Error('Unexpected cleanup path');
@@ -70,9 +77,11 @@ async function stopOwned() {
 let stopPromise;
 function stop(){return stopPromise||=(stopOwned());}
 for(const [signal,code] of [['SIGINT',130],['SIGTERM',143]])process.once(signal,()=>{void stop().finally(()=>process.exit(code));});
+process.on('message',message=>{if(message?.stop===true)void stop().finally(()=>process.exit(130));});
 async function main() {
   console.log(`Isolated test artifacts: ${output}`);
   try {
+    if(env.E2E_POSTGRES_URL){env.DATABASE_URL=postgres('create');env.ALLOW_SQLITE='false';postgresCreated=true;}
     const migration = spawnSync('python', ['-m', 'alembic', 'upgrade', 'head'], { cwd: backend, env, encoding: 'utf8', windowsHide: true });
     if (migration.status !== 0) throw new Error(`Isolated migration failed: ${migration.stderr}`);
     const api = service('python', ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '18000'], backend, 'api');
@@ -84,6 +93,6 @@ async function main() {
     tests.closed = new Promise(resolve => tests.once('close', resolve));
     const code = await new Promise((resolve, reject) => { tests.on('error', reject); tests.on('exit', resolve); });
     process.exitCode = code ?? 1;
-  } finally { await stop(); }
+  } finally { await stop(); if(process.connected)process.disconnect(); }
 }
 main().catch(error => { console.error(error.message); process.exitCode = 1; });
