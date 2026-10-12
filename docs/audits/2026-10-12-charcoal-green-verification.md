@@ -7,10 +7,10 @@ Approved scope: displayed concept3 Business Ledger, one fixed charcoal theme, em
 | Check | Result |
 | --- | --- |
 | Backend compile and pytest with disposable loopback PostgreSQL control target |125 passed, 1 intentional SQLite-only privilege skip;26.48s |
-| Frontend unit/typecheck/lint/optimized build |21 unit cases passed; type/lint/optimized build passed again after final visual refinement |
+| Frontend unit/typecheck/lint/optimized build |21 unit cases passed; type/lint/optimized build passed again after final independent-review corrections |
 | Production dependency audit |0 vulnerabilities |
 | Full dependency audit |7 high development-only transitive braces advisories; no forced framework upgrades |
-| Full isolated UI before visual refinement |96 passed initially; final 99 passed after visual corrections; desktop1440×900, tablet768×1024, mobile390×844 |
+| Full isolated UI |96 passed initially; 99 after visual corrections; final114 passed after review corrections, including15 new desktop/tablet/mobile cases |
 | Full real local Auth and three-account network suite |12 passed, 7.1 min; desktop/tablet/mobile; 6 affected signup/confirmation/recovery/logout and three-account trade cases passed again after final presentation changes; 2.5 min |
 | Security diff scan |0 findings; all 51 changed paths/deleted baseline files accounted for; immutablea01436b..6e51aa5 |
 | Visual QA |Passed; four initial P2 surfaces corrected and recaptured at matching DPR1 viewports; root design-qa.md |
@@ -33,10 +33,22 @@ Historical audits remain unchanged as evidence of earlier revisions. Current sin
 
 ## Localhost handoff preparation
 
-The final optimized build is running at http://localhost:3000; frontend/API health independently returned ok. Retained development database `staract_e2e_d73aab5879114eca81c2af604d9bd9ac` and original API process were preserved. The exact original local Supabase project was restored from backup with normal3600-second JWTs and unchanged publishable key; no migration or purge was performed.
+The final optimized build is running at http://localhost:3000; frontend/API health independently returned ok again after the review corrections. Retained development database `staract_e2e_d73aab5879114eca81c2af604d9bd9ac` and original API process were preserved. The exact original local Supabase project was restored from backup with normal3600-second JWTs and unchanged publishable key; no migration or purge was performed.
 
 A separate temporary real account passed production-build email signup, local Mailpit confirmation, UUID workspace access, HTTP-only/no-store/no browser bearer storage and sign-out. Only that Auth account was removed; no profile was created. Confirmation/recovery mail for user review is at http://127.0.0.1:54324. Local credentials remain outside Git. A credential-bearing startup log was redacted after accidental tool-output inspection; the restore helper now discards provider credential stdout.
 
 The revised public screenshot helper completed21 route/viewport captures at desktop/tablet/mobile and observed zero page/console errors. Artifacts: `C:/Users/divyo/AppData/Local/Temp/staract-ui-z3MMHB`. Captures contain anonymous/blank forms only, not credential-bearing Auth actions. Product references/captures/logs are excluded from Git.
 
-The final Task6 build was reused because Task7 only changes documentation. A fresh independent full-redesign review follows this documentation checkpoint; subsequent findings and exact remote/CI verification are recorded in the final section.
+The Task6 build was initially reused because Task7 only changed documentation. Following final review corrections, a fresh optimized build replaced it; production email signup/confirmation, private UUID workspace access, cookie/storage checks and logout passed again. Only the new temporary smoke account was removed. No retained business data changed.
+
+## Independent final review
+
+A fresh independent reviewer examined the complete immutable redesign rangea01436b..4d1e7f8, including the delta outside the sealed security scan. No Critical finding or new authorization/credential-handling defect was identified. Two Important findings were reproduced: valid160-character unbroken owned-business names expanded the mobile Edit action beyond the viewport; terminal delivery requests and delivered legacy orders advertised missing stages as future progress.
+
+The reviewer also found a mobile drawer keyboard trap after resizing to desktop and an account dropdown remaining open after same-path workspace-tab navigation. The implementer re-graded the keyboard trap as Important because it blocks backward keyboard navigation. The account dropdown issue remains a deferred Minor; Escape and outside click dismiss it.
+
+The one corrective pass uses concise visible Edit business text with its complete business name retained in the accessible name, terminal-aware shared timelines and breakpoint-driven drawer dismissal. Missing historical timestamps remain Not recorded; no event time is invented. Declined/cancelled request status is explicit, and server-authorized rebooking remains available. Five new controlled regressions first failed against the reviewed source; the full suite subsequently passed114/114 in2.0min. Unit21/typecheck/lint/build and production email smoke checks passed after the fixes. No second review was dispatched.
+
+The reviewer declined to judge hosted Google/SMTP/migration/deployment readiness and physical-device keyboard/cutouts. Those hosted concerns remain explicit release gates. Automated browser viewports, keyboard navigation and safe-area CSS are the available local evidence; native hardware was not tested.
+
+Branch publication is limited to codex/staract-network-rebuild. Main was verified unchanged at8c4eaacbf75102b17e9da8758639d58c4f38ff55; both deployment guards remain false. Exact final remote SHA/CI run status is checked after pushing and recorded in the retained ignored ledger and final handoff, avoiding a documentation-only commit loop. Unrelated output/ and the ignored resumption ledger are preserved.

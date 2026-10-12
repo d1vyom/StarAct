@@ -47,4 +47,4 @@ Final99browser checks passed, including five widths360/390/768/1024/1440,720px r
 - [x] Confirm readable fonts, measured contrast, honest content and responsive actions.
 - [x] Keep references/screenshots outside Git.
 
-Follow-up polish: none required for this approved direction. Public SMTP/hosted configuration and deployment are external release gates, not visual QA coverage.
+Following independent code review, five additional regressions cover mobile long-name Edit actions, declined/cancelled delivery requests with rebooking, delivered legacy timestamps and keyboard navigation after resizing an open drawer. Each first failed, then all114 browser cases passed after corrections. The selected happy-path workspace/login composition is retained. One deferred Minor concerns account-dropdown dismissal after same-path tab navigation; see the release audit. Public SMTP/hosted configuration, native-device checks and deployment remain outside visual QA coverage.

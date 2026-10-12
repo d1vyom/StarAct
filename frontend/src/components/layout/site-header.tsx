@@ -32,6 +32,10 @@ export function SiteHeader() {
   }, [pathname]);
   useEffect(() => {
     if (!open) return;
+    const desktop=window.matchMedia('(min-width: 1024px)');
+    if(desktop.matches){setOpen(false);return;}
+    const closeOnDesktop=()=>{if(desktop.matches)setOpen(false);};
+    desktop.addEventListener('change',closeOnDesktop);
     drawer.current?.querySelector<HTMLElement>('a')?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { setOpen(false); trigger.current?.focus(); }
@@ -42,7 +46,7 @@ export function SiteHeader() {
         else if (!event.shiftKey && index === targets.length - 1) { event.preventDefault(); targets[0]?.focus(); }
       }
     };
-    document.addEventListener('keydown', onKey); return () => document.removeEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey); return () => {document.removeEventListener('keydown', onKey);desktop.removeEventListener('change',closeOnDesktop);};
   }, [open]);
   useEffect(()=>{
     if(!accountOpen)return;

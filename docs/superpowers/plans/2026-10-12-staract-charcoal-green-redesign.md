@@ -106,7 +106,7 @@
 
 ## Final verification status
 
-Tasks1–7 implemented and locally verified; see the dated release audit and root design-qa.md. The one fresh independent whole-diff review runs after this documentation checkpoint to include the final tree. No deployment is authorized.
+Tasks1–7 implemented and locally verified; see the dated release audit and root design-qa.md. The one fresh independent whole-diff review completed ona01436b..4d1e7f8. Its two Important findings plus one keyboard-navigation finding re-graded as Important were fixed in one TDD pass: five new regressions first failed, then the full114-case browser suite,21 unit cases, typecheck, lint and fresh optimized build passed. Production email signup/confirmation/workspace/logout passed again. The account dropdown remaining open after workspace-tab navigation is a deferred Minor; Escape/outside click dismiss it. Hosted release and physical-device gates remain explicit. No deployment is authorized.
 
 ## Review gate
 
