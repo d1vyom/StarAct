@@ -30,3 +30,13 @@ Ponytail review removed next-themes/provider/toggle, obsolete illustration, dead
 Local verification is not hosted release approval. Configure/test custom SMTP confirmation/recovery and quotas; local Mailpit does not establish public deliverability. Independently disable Google in the selected hosted Auth provider: application410 does not change dashboard settings or historical identities. Review explicit hosted target/restorable backup and rehearse migrations/conflicts, effective grants, signing and callbacks. Recheck production/development advisories before deployment. Both Vercel Git deployment guards stay false; explicit user deployment permission is still required.
 
 Historical audits remain unchanged as evidence of earlier revisions. Current single-theme/email guidance is synchronized in Task7.
+
+## Localhost handoff preparation
+
+The final optimized build is running at http://localhost:3000; frontend/API health independently returned ok. Retained development database `staract_e2e_d73aab5879114eca81c2af604d9bd9ac` and original API process were preserved. The exact original local Supabase project was restored from backup with normal3600-second JWTs and unchanged publishable key; no migration or purge was performed.
+
+A separate temporary real account passed production-build email signup, local Mailpit confirmation, UUID workspace access, HTTP-only/no-store/no browser bearer storage and sign-out. Only that Auth account was removed; no profile was created. Confirmation/recovery mail for user review is at http://127.0.0.1:54324. Local credentials remain outside Git. A credential-bearing startup log was redacted after accidental tool-output inspection; the restore helper now discards provider credential stdout.
+
+The revised public screenshot helper completed21 route/viewport captures at desktop/tablet/mobile and observed zero page/console errors. Artifacts: `C:/Users/divyo/AppData/Local/Temp/staract-ui-z3MMHB`. Captures contain anonymous/blank forms only, not credential-bearing Auth actions. Product references/captures/logs are excluded from Git.
+
+The final Task6 build was reused because Task7 only changes documentation. A fresh independent full-redesign review follows this documentation checkpoint; subsequent findings and exact remote/CI verification are recorded in the final section.

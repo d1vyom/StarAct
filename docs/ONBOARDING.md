@@ -2,9 +2,11 @@
 
 ## Managed accounts
 
-Supabase Auth provides Google or confirmed email/password accounts. PKCE uses request-local server clients and HTTP-only cookies with safe internal return paths. No browser bearer storage, phone OTP, demo code or phone-based claiming remains. Retired OTP/session routes return 410; historical tables remain for retention review.
+Supabase Auth provides confirmed email/password accounts. PKCE uses request-local server clients and HTTP-only cookies with safe internal return paths. No browser bearer storage, phone OTP, demo code or phone-based claiming remains. Retired OTP/session routes return 410; historical tables remain for retention review.
 
-Configure the selected project's site URL and redirect allowlist for the actual frontend origin and /auth/callback. Confirmation/recovery templates must reach the callback with the appropriate code flow. Enable confirmation/custom SMTP and test receipt, expiry, replay and reset. Google requires provider credentials, callback and authorized origins followed by manual consent verification. Never expose service-role/signing secrets.
+Configure the selected project's site URL and redirect allowlist for the actual frontend origin and /auth/callback. Confirmation/recovery templates must reach the callback with the appropriate code flow. Enable confirmation/custom SMTP and test receipt, expiry, replay and reset. The supported application has no Google entry. POST /auth/google returns410 after security guards without contacting the provider. Independently disable Google in the selected hosted provider before public release; this redesign does not change hosted settings. Never expose service-role/signing secrets.
+
+The single charcoal account screen uses labelled email/password fields, a password visibility control and recovery. The register flow confirms email before business/transport setup; profile review stays separate from account confirmation.
 
 The default sender only supports team recipients; public email registration needs custom SMTP with verified quota/deliverability. [Official guide](https://supabase.com/docs/guides/auth/auth-smtp). README records current free-tier limits.
 

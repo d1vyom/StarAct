@@ -4,7 +4,7 @@ A B2B network for **all business categories in Meerut**: discover supply/demand,
 
 ## Stack and identity
 
-Next.js 16 / React 19 / Tailwind 3; FastAPI / SQLModel / Pydantic; Supabase Postgres / Alembic; Supabase Auth with Google and confirmed email/password. HTTP-only server cookies and independently verified API identity replace phone sessions. Phone is contact data, never ownership evidence. Team access uses a separate secret and server cookie.
+Next.js 16 / React 19 / Tailwind 3; FastAPI / SQLModel / Pydantic; Supabase Postgres / Alembic; Supabase Auth with confirmed email/password. HTTP-only server cookies and independently verified API identity replace phone sessions. Phone is contact data, never ownership evidence. Team access uses a separate secret and server cookie.
 
 No seeded businesses. Registration creates pending profiles; imports remain owner-null until explicit audited assignment. See [requirements](docs/PRD.md), [architecture and migration runbook](docs/TECH.md), [design](docs/DESIGN.md) and [onboarding](docs/ONBOARDING.md).
 
@@ -30,7 +30,11 @@ npm run dev
 
 Frontend: APP_ORIGIN=http://localhost:3000, API_URL=http://127.0.0.1:8000, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY. Backend: DATABASE_URL, ADMIN_TOKEN, matching Supabase identity settings and FRONTEND_ORIGIN. No frontend service-role key/signing secret is needed. Preserve pooler prepare_threshold=None. Offline API work requires explicit ALLOW_SQLITE=true and a SQLite URL.
 
-Configure Auth redirects, confirmation/recovery templates, email confirmation, custom SMTP and Google consent before release; see onboarding.
+Configure Auth redirects, confirmation/recovery templates, email confirmation, custom SMTP and externally disabling Google before release; see onboarding.
+
+## Interface
+
+The approved Business Ledger design uses one charcoal/green mode on desktop, tablet and mobile. Inter provides readable interface text; the bundled SIL OFL Michroma font is used only for the STARACT wordmark. No star icon or appearance switch remains. Email login, confirmation, recovery and profile verification are separate steps. See [design QA](design-qa.md) and [redesign verification](docs/audits/2026-10-12-charcoal-green-verification.md).
 
 ## Routes and verification
 
@@ -55,10 +59,10 @@ Browser tests own temporary SQLite, random credentials, marked loopback services
 
 For the real account and three-account trade rehearsal, start Docker and export `E2E_POSTGRES_URL` selecting only a disposable loopback PostgreSQL `staract_test` control database, then run `npm run test:auth:local`. The pinned Supabase CLI creates a temporary local Auth project with ES256 signing, confirmed email, Mailpit and short test tokens. The runner creates/migrates a separate UUID database and removes it only after verifying its ownership marker. It stops its own Auth project on exit. To reuse an existing dedicated test provider, set `STARACT_AUTH_PROJECT` to its local directory; it must have ES256 signing, 60-second JWTs, confirmed email, Mailpit and the 13000 callback allowlist. Reused containers remain running. Local SMTP quotas are deliberately raised for tests and are not public service capacity. Do not point this command at hosted data.
 
-`node scripts/screenshots.cjs` captures the localhost preview in both themes and mobile sizes to a temporary directory outside Git. Override `SCREENSHOT_BASE_URL` only for another loopback preview.
+`node scripts/screenshots.cjs` captures the fixed charcoal localhost preview at desktop, tablet and mobile sizes to a temporary directory outside Git. Override `SCREENSHOT_BASE_URL` only for another loopback preview.
 
 ## Capacity and release
 
 Verified 2026-10-12: Supabase Free includes unlimited registered users, **50,000 monthly active users**, 500 MB database and 5 GB egress. Projects pause after one inactive week; two active projects are allowed. These are separate capacity limits. [Official pricing](https://supabase.com/pricing). Public email registration requires custom SMTP with its own quota; the default sender only supports team recipients. [SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp).
 
-Before hosted migration, explicitly select the target, obtain a restorable backup and review legacy conflicts, Auth/SMTP/Google and release gates. **No Vercel deployment without explicit permission.** Git deployment guards remain disabled at both roots; authorized rebuild-branch pushes leave main unchanged.
+Before hosted migration, explicitly select the target, obtain a restorable backup and review legacy conflicts, email Auth/SMTP, hosted Google-disabled settings and release gates. **No Vercel deployment without explicit permission.** Git deployment guards remain disabled at both roots; authorized rebuild-branch pushes leave main unchanged.

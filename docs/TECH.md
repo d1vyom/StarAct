@@ -2,7 +2,7 @@
 
 ## Trust boundaries
 
-Next.js 16 / React 19 / Tailwind 3 / next-themes render public and private flows. FastAPI routers delegate to identity, authorization, matching, inquiries, orders, logistics and import services. SQLModel defines schema; Alembic alone evolves it. Startup never creates tables.
+Next.js 16 / React 19 / Tailwind 3 render public and private flows. FastAPI routers delegate to identity, authorization, matching, inquiries, orders, logistics and import services. SQLModel defines schema; Alembic alone evolves it. Startup never creates tables.
 
 Psycopg3 transaction pooling retains prepare_threshold=None. Migration targets are explicit before dotenv; percent-escaped URLs bypass ConfigParser interpolation. Application tables enable RLS and revoke Data API grants; the privileged API connection always applies application authorization.
 
@@ -26,7 +26,7 @@ Preserve baseline a1b2c3d4e5f6. Additive revisions c1011a000001 through c1011a00
 2. Inspect legacy active-order/booking conflicts. Unique-index migrations abort with conflicting IDs rather than deleting history. Reconcile under a reviewed operator plan before retrying; never invent actors, ownership or pickup.
 3. Export the selected DATABASE_URL and run python -m alembic upgrade head from backend. Verify revision, RLS/grants and health. Startup never upgrades schema.
 4. Use audited team owner assignment/reconciliation. Unknown legacy delivery may be retired by cancellation/decline. Restoring trade requires distinct verified owned businesses and no unresolved delivery.
-5. Verify Auth redirects, confirmation, SMTP, Google, security gates and deployment permission before release.
+5. Verify Auth redirects, confirmation, SMTP, hosted Google-disabled settings, security gates and deployment permission before release.
 
 The purge script is dry-run by default and requires explicit --database-url. Execution requires --execute and --confirm EXACT_DATABASE_NAME; remote targets also require --allow-remote. It never selects .env, preserves migration history and deletes rows transactionally. Never purge hosted data for test cleanup.
 
@@ -34,7 +34,7 @@ The purge script is dry-run by default and requires explicit --database-url. Exe
 
 Pytest isolates SQLite and optional disposable local PostgreSQL selected through TEST_POSTGRES_URL. Coverage includes real concurrency and baseline/fresh migrations. The browser runner owns temporary data, random secrets, UUID markers and loopback processes. UUID-scoped Next output avoids shared-cache contamination; shutdown restores only generated source edits and removes its owned database. Generated caches remain. Never kill unrelated port owners.
 
-CI runs compile/pytest with PostgreSQL, frontend unit/type/lint/build and isolated browsers without hosted secrets. Real Auth uses loopback E2E_AUTH_URL / E2E_AUTH_KEY and disables credential-bearing artifacts. Controlled fixtures establish UI/boundary behavior only. Google consent and public SMTP require operator configuration/verification.
+CI runs compile/pytest with PostgreSQL, frontend unit/type/lint/build and isolated browsers without hosted secrets. Real Auth uses loopback E2E_AUTH_URL / E2E_AUTH_KEY and disables credential-bearing artifacts. Controlled fixtures establish UI/boundary behavior only. Public SMTP and externally disabling Google require operator configuration/verification. POST /auth/google returns410 after Origin/CSRF/body checks without provider traffic. Confirmation/recovery callbacks remain for email PKCE; UUID ownership is unchanged.
 
 Supabase packages are exactly pinned with committed lockfile. Selector-parser is overridden to patched 7.1.6. On 2026-10-12 production npm audit is clean; seven development advisories trace to unpatched braces <=3.0.3. Review upstream remediation before deployment; do not blindly force unrelated framework/Tailwind changes. [braces advisory](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm), [selector-parser advisory](https://github.com/advisories/GHSA-rj75-hqrm-r3gf).
 
@@ -50,6 +50,6 @@ Supabase packages are exactly pinned with committed lockfile. Selector-parser is
 - Supabase Auth replaces the deferred paid-SMS integration. No Firebase credentials or reserved integration fields are required.
 - Do not install dependencies while a development server is running; restart owned services after dependency changes. Never kill a process just because it holds a familiar port.
 - Windows filesystem MCP scope is `D:/Projects/StarAct`; clients on other hosts must set their actual workspace path.
-- Dark browser tests set next-themes localStorage because enableSystem is disabled. Light remains the default.
+- The interface has one fixed charcoal theme. Browser projects cover desktop1440×900, tablet768×1024 and mobile390×844; fixed-theme cases separately exercise both OS preferences and stale storage. There is no theme dependency/provider/toggle.
 
 Root and frontend Vercel guards disable Git deployment. Push reviewed task commits to the feature branch; deployment needs explicit user permission.

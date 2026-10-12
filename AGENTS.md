@@ -6,7 +6,7 @@ Always initialize development with Superpowers specification and TDD workflows. 
 
 All business categories in Meerut, UP. Businesses buy/sell through supply/demand, private negotiation and orders; local transporters deliver. Commission applies only to transport fees.
 
-Next.js 16 / React 19 / Tailwind 3 / next-themes; FastAPI / Pydantic / SQLModel; Supabase Postgres and Supabase Auth; Alembic migrations. In-process BackgroundTasks expose bounded recovery. README and docs/PRD.md, TECH.md, DESIGN.md, ONBOARDING.md describe current flows.
+Next.js 16 / React 19 / Tailwind 3; FastAPI / Pydantic / SQLModel; Supabase Postgres and Supabase Auth; Alembic migrations. In-process BackgroundTasks expose bounded recovery. README and docs/PRD.md, TECH.md, DESIGN.md, ONBOARDING.md describe current flows.
 
 ## Mandatory boundaries
 
@@ -30,8 +30,8 @@ Backend app/core, api/routers and services separate configuration, transport and
 
 ## UI and tools
 
-Light defaults; all screens support dark/mobile and reduced motion. Navy/ice/warm canvas palette and Inter tokens live in Tailwind/globals. Use shared components, visible focus, accessible names and honest error/empty/pending states. Playwright executes light/dark/mobile and visual checks.
+One fixed charcoal/green mode across desktop/tablet/mobile and reduced motion. Approved tokens live in Tailwind/globals. Inter is interface text; bundled SIL OFL Michroma is wordmark-only, with no star icon or theme switch. Use shared components, visible focus, accessible names and honest error/empty/pending states. Playwright executes desktop/tablet/mobile and visual checks; dedicated cases prove OS preference and stale theme storage do not alter the product.
 
 Context7 provides current primary docs; Playwright scripted tests are reproducible verification. Sequential-thinking helps complex pipeline debugging; filesystem scope is this workspace. Inspect actual tool availability rather than assuming configured servers are connected. Keep README, this guide and docs synchronized.
 
-Current release gates and evidence belong in docs/audits. Public SMTP/Google setup and hosted migration/deployment require separate review. Track unpatched development-only braces advisories; production dependency audit must be checked again before deployment.
+Current release gates and evidence belong in docs/audits. Confirmed email/password is the only supported account entry. Retired Google initiation returns410 after mutation guards; independently verify Google is disabled in the hosted provider. Public SMTP and hosted migration/deployment require separate review. Track unpatched development-only braces advisories; production dependency audit must be checked again before deployment.

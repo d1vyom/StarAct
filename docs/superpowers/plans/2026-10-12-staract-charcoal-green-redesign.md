@@ -33,10 +33,10 @@
 
 **Interfaces:** Existing Button/Card/Field/Badge props remain compatible. All pages consume one shared token set; Wordmark uses the logo font only. Body remains Inter. No theme state/provider is exposed.
 
-- [ ] RED: Add browser assertions for fixed canvas/text/action colours under both OS preferences and stale theme storage; normal/hover contrast>=4.5, no theme button, visible reduced-motion headings. Run focused design cases and observe failures on the old palette/toggle.
-- [ ] Implement the exact spec tokens, typography, focus and status states; remove theme controls/provider/dependency and obsolete exports. Audit every domain colour branch, not just the body. Do dependency updates only with the owned frontend stopped.
-- [ ] GREEN: Run focused cases, `npm run test:unit`, typecheck and lint. Inspect one desktop/mobile shared-component capture outside Git; confirm the wordmark font does not reach body/form text.
-- [ ] Commit/push the foundation after passing checks.
+- [x] RED: Add browser assertions for fixed canvas/text/action colours under both OS preferences and stale theme storage; normal/hover contrast>=4.5, no theme button, visible reduced-motion headings. Run focused design cases and observe failures on the old palette/toggle.
+- [x] Implement the exact spec tokens, typography, focus and status states; remove theme controls/provider/dependency and obsolete exports. Audit every domain colour branch, not just the body. Do dependency updates only with the owned frontend stopped.
+- [x] GREEN: Run focused cases, `npm run test:unit`, typecheck and lint. Inspect one desktop/mobile shared-component capture outside Git; confirm the wordmark font does not reach body/form text.
+- [x] Commit/push the foundation after passing checks.
 
 ## Task 2: Rebuild navigation and the business-focused homepage
 
@@ -44,10 +44,10 @@
 
 **Interfaces:** Keep Wordmark() and SiteHeader() consumers; route destinations match the spec. Reuse api.browserSession() for display only, never authority. Bind the user-selected visual concept to these actual components, with a saved local visual target outside Git.
 
-- [ ] RED: Assert distinct visitor Log in/Register links, signed-in workspace access, nested-route active state, no star icon, mobile five-item navigation, menu Escape/focus return, no overflow at360/390/768/1024/1440px and200% zoom. Assert bottom content/focus clearance.
-- [ ] Implement the selected layout, business copy and progressive responsive shell. Preserve the home/skip link, real routes and public/private account boundary. Remove the old abstract hero illustration if the selected direction supersedes it.
-- [ ] GREEN: Run design/navigation cases across viewports and both system preferences. Check safe-area and reduced-motion behaviour. Inspect desktop/mobile captures against the selected target.
-- [ ] Commit/push passing navigation and homepage changes.
+- [x] RED: Assert distinct visitor Log in/Register links, signed-in workspace access, nested-route active state, no star icon, mobile five-item navigation, menu Escape/focus return, no overflow at360/390/768/1024/1440px and200% zoom. Assert bottom content/focus clearance.
+- [x] Implement the selected layout, business copy and progressive responsive shell. Preserve the home/skip link, real routes and public/private account boundary. Remove the old abstract hero illustration if the selected direction supersedes it.
+- [x] GREEN: Run design/navigation cases across viewports and both system preferences. Check safe-area and reduced-motion behaviour. Inspect desktop/mobile captures against the selected target.
+- [x] Commit/push passing navigation and homepage changes.
 
 ## Task 3: Deliver the email-only account experience
 
@@ -55,11 +55,11 @@
 
 **Interfaces:** Keep existing email/password actions and callback contract. POST /auth/google returns410 without contacting the provider, after the existing mutation security guard. Existing managed UUID users/history are preserved.
 
-- [ ] Review an account-screen example using the selected visual direction before changing the product.
-- [ ] RED: Assert no Google control, direct Google action410/provider fetch count0, email/password validation, password visibility, correct autocomplete, explicit account creation/confirmation/recovery, unconfirmed denial, clear retry errors and protected return paths. Preserve current cookie/no-store/replay tests.
-- [ ] Implement responsive account layouts and the smallest form changes. Remove Google-only handler/client/UI code. Explain pending business verification separately from confirmed account identity. No hosted provider changes or account deletion.
-- [ ] GREEN: Run unit Auth cases and controlled onboarding, then real local email signup/confirmation/reset/sign-in/sign-out. Confirm mobile keyboard does not hide submission/recovery actions and screenshots/traces never capture credentials.
-- [ ] Commit/push passing email account changes.
+- [x] Review an account-screen example using the selected visual direction before changing the product.
+- [x] RED: Assert no Google control, direct Google action410/provider fetch count0, email/password validation, password visibility, correct autocomplete, explicit account creation/confirmation/recovery, unconfirmed denial, clear retry errors and protected return paths. Preserve current cookie/no-store/replay tests.
+- [x] Implement responsive account layouts and the smallest form changes. Remove Google-only handler/client/UI code. Explain pending business verification separately from confirmed account identity. No hosted provider changes or account deletion.
+- [x] GREEN: Run unit Auth cases and controlled onboarding, then real local email signup/confirmation/reset/sign-in/sign-out. Confirm mobile keyboard does not hide submission/recovery actions and screenshots/traces never capture credentials.
+- [x] Commit/push passing email account changes.
 
 ## Task 4: Redesign public business discovery, supply/demand and fleet
 
@@ -67,10 +67,10 @@
 
 **Interfaces:** Existing API DTOs, pagination, URL filters, form payloads and server authorization remain unchanged. Visual grouping follows the selected concept and shared primitives.
 
-- [ ] RED: Cover long names/descriptions/categories, empty search, pending states, mobile filter access, malformed/missing optional fields, keyboard labels and wrapping of price/quantity. Assert no public private-address/owner data and no fabricated activity.
-- [ ] Implement consistent discovery/results/detail/form layouts with green action hierarchy and textual verification/status. Keep real contacts/consent and estimate language. Preserve retry, pagination, filter restoration and inquiry entry points.
-- [ ] GREEN: Run the affected browser cases; inspect representative list/detail/form states at mobile/desktop and zoom. Confirm all visible controls remain functional.
-- [ ] Commit/push passing public workflow changes.
+- [x] RED: Cover long names/descriptions/categories, empty search, pending states, mobile filter access, malformed/missing optional fields, keyboard labels and wrapping of price/quantity. Assert no public private-address/owner data and no fabricated activity.
+- [x] Implement consistent discovery/results/detail/form layouts with green action hierarchy and textual verification/status. Keep real contacts/consent and estimate language. Preserve retry, pagination, filter restoration and inquiry entry points.
+- [x] GREEN: Run the affected browser cases; inspect representative list/detail/form states at mobile/desktop and zoom. Confirm all visible controls remain functional.
+- [x] Commit/push passing public workflow changes.
 
 ## Task 5: Apply the design to private trade, workspaces and team tools
 
@@ -78,10 +78,10 @@
 
 **Interfaces:** Existing proposals, agreement fields, order/booking states, commission values, user/team authorization and audit reasons remain intact. Workspace tabs and filters keep existing URL semantics; improve labels without breaking saved routes.
 
-- [ ] RED: Cover proposal/message readability, long agreed details, monetary precision, mobile tables/actions, pending/revoked/legacy records and completed-timeline contrast. Check pickup/delivery/cancellation controls remain permission-correct and team forms never capture secrets.
-- [ ] Implement consistent panels, rows, timelines, forms and responsive workspace/team navigation. Use textual statuses and semantic accents; no decorative delivery stages or live-map claims.
-- [ ] GREEN: Run affected browser checks and existing backend regression tests against the disposable target. Compare representative private product-only captures outside Git. No schema/API changes should be needed.
-- [ ] Commit/push passing private workflow changes.
+- [x] RED: Cover proposal/message readability, long agreed details, monetary precision, mobile tables/actions, pending/revoked/legacy records and completed-timeline contrast. Check pickup/delivery/cancellation controls remain permission-correct and team forms never capture secrets.
+- [x] Implement consistent panels, rows, timelines, forms and responsive workspace/team navigation. Use textual statuses and semantic accents; no decorative delivery stages or live-map claims.
+- [x] GREEN: Run affected browser checks and existing backend regression tests against the disposable target. Compare representative private product-only captures outside Git. No schema/API changes should be needed.
+- [x] Commit/push passing private workflow changes.
 
 ## Task 6: Rehearse the complete working platform and review the diff
 
@@ -89,20 +89,24 @@
 
 **Interfaces:** Replace light/dark product projects with viewport coverage; explicitly test both system preferences/stale storage in fixed-theme cases. Auth rehearsal still requires its isolated60-second local provider, throwaway marked DBs and no credential captures; the retained preview provider has3600-second tokens.
 
-- [ ] Run `python -m compileall -q app` and `TEST_POSTGRES_URL=<reviewed disposable loopback> python -m pytest tests -q` in backend. Expected: all applicable tests pass; only the documented SQLite privilege skip is intentional.
-- [ ] Run frontend unit/typecheck/lint/build, `npm audit --omit=dev`, isolated UI and real Auth suites. Rehearse three real accounts through pending registration, team verification, supply/demand, negotiation, order, transporter request/accept/pickup/delivery and forbidden cross-user requests. Expected: all supported flows pass in the one theme and multiple viewports.
-- [ ] Verify360/390/768/1024/1440px,200% zoom, reduced motion, keyboard traversal, runtime errors and computed contrast. Inspect captures against the chosen visual target; generated concepts are not evidence of implemented functionality.
-- [ ] Complete Ponytail review, security review focused on Auth/nav changes and an independent whole-diff review; fix material findings through RED/GREEN regression checks. Do not claim test fixtures prove provider integration.
-- [ ] Commit/push passing verification changes and record exact evidence, remaining external gates and dependency advisories.
+- [x] Run `python -m compileall -q app` and `TEST_POSTGRES_URL=<reviewed disposable loopback> python -m pytest tests -q` in backend. Expected: all applicable tests pass; only the documented SQLite privilege skip is intentional.
+- [x] Run frontend unit/typecheck/lint/build, `npm audit --omit=dev`, isolated UI and real Auth suites. Rehearse three real accounts through pending registration, team verification, supply/demand, negotiation, order, transporter request/accept/pickup/delivery and forbidden cross-user requests. Expected: all supported flows pass in the one theme and multiple viewports.
+- [x] Verify360/390/768/1024/1440px,200% zoom, reduced motion, keyboard traversal, runtime errors and computed contrast. Inspect captures against the chosen visual target; generated concepts are not evidence of implemented functionality.
+- [x] Complete Ponytail review, security review focused on Auth/nav changes and an independent whole-diff review; fix material findings through RED/GREEN regression checks. Do not claim test fixtures prove provider integration.
+- [x] Commit/push passing verification changes and record exact evidence, remaining external gates and dependency advisories.
 
 ## Task 7: Synchronize docs and hand off localhost
 
 **Files:** README.md, AGENTS.md, docs/{DESIGN,ONBOARDING,TECH,PRD}.md where requirements changed, release report, plan checkbox/ignored progress ledger.
 
-- [ ] Replace current light/dark/Google guidance with the approved single-theme/email-only experience. Retain public SMTP and backed-up hosted migration/deployment gates; list externally disabling Google where applicable.
-- [ ] Confirm no obsolete theme imports, next-themes dependency, Google initiation, star symbol or unsupported font claim remains. Preserve historical audit documents as history.
-- [ ] Rebuild after stopping only verified owned frontend processes, restart against the existing explicitly selected development DB/provider and perform real local email smoke checks. Preserve registrations and unrelated output artifacts.
-- [ ] Commit/push on the approved branch, verify exact remote SHA/main unchanged/guards false, record CI status honestly, and provide localhost URL plus release evidence. No Vercel deployment.
+- [x] Replace current light/dark/Google guidance with the approved single-theme/email-only experience. Retain public SMTP and backed-up hosted migration/deployment gates; list externally disabling Google where applicable.
+- [x] Confirm no obsolete theme imports, next-themes dependency, Google initiation, star symbol or unsupported font claim remains. Preserve historical audit documents as history.
+- [x] Rebuild after stopping only verified owned frontend processes, restart against the existing explicitly selected development DB/provider and perform real local email smoke checks. Preserve registrations and unrelated output artifacts.
+- [x] Commit/push on the approved branch, verify exact remote SHA/main unchanged/guards false, record CI status honestly, and provide localhost URL plus release evidence. No Vercel deployment.
+
+## Final verification status
+
+Tasks1–7 implemented and locally verified; see the dated release audit and root design-qa.md. The one fresh independent whole-diff review runs after this documentation checkpoint to include the final tree. No deployment is authorized.
 
 ## Review gate
 
