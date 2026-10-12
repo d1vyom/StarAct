@@ -35,11 +35,11 @@ export function PageHeading({
             {eyebrow}
           </p>
         )}
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl ">
+        <h1 className="mt-2 break-words text-3xl font-semibold leading-tight tracking-[-.035em] text-white sm:text-[40px]">
           {title}
         </h1>
         {description && (
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-stone-300 ">
+          <p className="mt-3 max-w-2xl break-words text-base leading-7 text-stone-300">
             {description}
           </p>
         )}

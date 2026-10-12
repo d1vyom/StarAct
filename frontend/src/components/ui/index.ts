@@ -9,3 +9,4 @@ export { Badge, ScoreBar, Stat, VerificationBadge, VerifiedFleetBadge } from "./
 export { Field, Input, Label, Select, Textarea } from "./field";
 export { EmptyState, ErrorNote, InfoPanel, LoadingBlock, SuccessNote } from "./feedback";
 export { Tabs, type TabItem } from "./tabs";
+export { FilterPanel } from "./filter-panel";
