@@ -21,11 +21,15 @@ test.beforeEach(async ({ page }, info) => {
 
 test('homepage explains the whole local network and offers clear navigation', async ({ page }, info) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Local connections. Real momentum.' })).toBeVisible({ timeout: 5000 });
+  await expect(page.getByRole('heading', { name: 'Local business. Better connected.' })).toBeVisible({ timeout: 5000 });
   const primary = page.getByRole('navigation', { name: 'Primary', exact: true });
   if (await primary.isVisible()) {
-    for (const name of ['Network', 'Marketplace', 'Logistics', 'How it works']) await expect(primary.getByRole('link', { name, exact: true })).toBeVisible();
+    for (const name of ['Businesses', 'Marketplace', 'Logistics', 'How it works']) await expect(primary.getByRole('link', { name, exact: true })).toBeVisible();
+    await expect(page.locator('header').getByRole('link', {name:'Log in',exact:true})).toBeVisible();
+    await expect(page.locator('header').getByRole('link', {name:'Register',exact:true})).toBeVisible();
   }
+  await expect(page.locator('header').getByRole('link',{name:'StarAct home'})).toHaveText('STARACT');
+  await expect(page.locator('header').getByRole('link',{name:'StarAct home'}).locator('svg')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('homepage.png'), fullPage: true, animations: 'disabled' });
 });
@@ -35,11 +39,42 @@ test('mobile drawer returns keyboard focus and fits 390px', async ({ page }) => 
   await page.goto('/');
   const trigger = page.getByRole('button', { name: 'Open menu' });
   await trigger.click();
-  await expect(page.getByRole('navigation', { name: 'Mobile', exact: true }).getByRole('link', { name: 'Network', exact: true })).toBeFocused({ timeout: 5000 });
+  await expect(page.getByRole('navigation', { name: 'Mobile', exact: true }).getByRole('link', { name: 'Businesses', exact: true })).toBeFocused({ timeout: 5000 });
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
   expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('responsive navigation keeps nested destinations and bottom content reachable', async ({page}) => {
+  for (const width of [360,390,768,1024,1440]) {
+    await page.setViewportSize({width,height:900});
+    await page.goto('/directory/999999');
+    const nav=page.getByRole('navigation',{name:width<1024?'Quick navigation':'Primary',exact:true});
+    await expect(nav.getByRole('link',{name:'Businesses',exact:true})).toHaveAttribute('aria-current','page');
+    if(width<1024) {
+      await expect(nav.getByRole('link')).toHaveCount(5);
+      const last=page.locator('footer').getByRole('link',{name:'Team',exact:true});
+      await last.focus();
+      const bottom=(await nav.boundingBox())!.y;
+      expect((await last.boundingBox())!.y+(await last.boundingBox())!.height).toBeLessThanOrEqual(bottom);
+    }
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  }
+  // A 720px CSS viewport is the reflow equivalent of a 1440px screen at 200% zoom.
+  await page.setViewportSize({width:720,height:450});
+  await page.goto('/');
+  await expect(page.getByRole('navigation',{name:'Quick navigation'})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test('signed-in header opens the existing workspace', async ({page}) => {
+  await page.route('**/api/session',route=>route.fulfill({json:{user:{id:'test-display-only',email:'example@example.test'},csrfToken:'test',configured:true}}));
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/');
+  await expect(page.locator('header').getByRole('link',{name:'Your workspace',exact:true})).toBeVisible();
+  await expect(page.locator('header').getByRole('button',{name:'Account menu'})).toBeVisible();
+  await expect(page.locator('header').getByRole('link',{name:'Register',exact:true})).toHaveCount(0);
 });
 
 test('reduced motion and unavailable routes provide useful content', async ({ page }) => {

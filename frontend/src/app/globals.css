@@ -98,3 +98,9 @@ body {
   border-radius: 9999px;
   border: 2px solid theme("colors.stone.950");
 }
+/* Reserve the fixed mobile navigation and keep focused controls above it. */
+html { scroll-padding-block: 6rem; }
+@media (max-width: 1023px) {
+  body:has(nav[aria-label="Quick navigation"]) { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+  :where(input,select,textarea,button,a):focus { scroll-margin-bottom: 6rem; }
+}
