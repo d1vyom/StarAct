@@ -17,14 +17,12 @@ async function verify(kind:string,id:number,verified=true){
 
 test('real three-account trade, private negotiation and transporter delivery',async({page,browser,context},info)=>{
  test.setTimeout(150000);
- if(info.project.name.includes('dark'))await page.addInitScript(()=>localStorage.setItem('theme','dark'));
  const seller=await account(),buyer=await account(),driver=await account();
  const buyerContext=await browser.newContext({...info.project.use,storageState:undefined});const driverContext=await browser.newContext({...info.project.use,storageState:undefined});
- if(info.project.name.includes('dark'))for(const other of [buyerContext,driverContext])await other.addInitScript(()=>localStorage.setItem('theme','dark'));
  const bp=await buyerContext.newPage(),dp=await driverContext.newPage();
  try{
   await login(page,seller);await login(bp,buyer);await login(dp,driver);
-  if(info.project.name.includes('dark'))for(const view of [page,bp,dp])await expect(view.locator('html')).toHaveClass(/dark/);
+  for(const view of [page,bp,dp])await expect(view.locator('body')).toHaveCSS('background-color','rgb(20, 24, 21)');
   expect((await read(page,'/api/backend/workspace/businesses')).data.items).toEqual([]);
   const sid=randomUUID().slice(0,8);const sb=await business(page,`Seller ${sid}`);const bb=await business(bp,`Buyer ${sid}`);
   expect(sb.verification_state).toBe('unverified');await verify('businesses',sb.id);await verify('businesses',bb.id);

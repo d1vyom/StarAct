@@ -1,5 +1,4 @@
 import { test, expect } from './fixtures';
-test.beforeEach(async ({ page }, info) => { if (info.project.name.includes('dark')) await page.addInitScript(() => localStorage.setItem('theme','dark')); });
 test('empty marketplace offers supply and demand filters without invented listings', async ({ page }) => {
   await page.goto('/marketplace?kind=supply');
   await expect(page.getByRole('heading', {name:'Supply, demand and opportunity.'})).toBeVisible({timeout:5000});

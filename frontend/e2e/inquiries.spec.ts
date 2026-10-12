@@ -1,7 +1,6 @@
 import { test,expect } from './fixtures';
 test.use({actionTimeout:10000});
  test.afterEach(async({page},info)=>{if(info.status==='passed'){await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:info.outputPath('review.png'),fullPage:true,animations:'disabled'});}});
-test.beforeEach(async({page},info)=>{if(info.project.name.includes('dark'))await page.addInitScript(()=>localStorage.setItem('theme','dark'));});
 test('controlled inquiry opens from a listing, sends proposal and survives reload',async({page})=>{
   const business={id:2,name:'Local buyer',type:'both',category:'general',verification_state:'verified',locality:'Meerut'};
   await page.route('**/api/session*',r=>r.fulfill({json:{user:{id:'11111111-1111-4111-8111-111111111111'},configured:true,csrfToken:'a'.repeat(64)}}));

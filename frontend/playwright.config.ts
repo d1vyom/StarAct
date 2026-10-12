@@ -22,16 +22,16 @@ export default defineConfig({
   },
   projects: [
     {
-      name: "desktop-light",
-      use: { ...devices["Desktop Chrome"], colorScheme: "light" },
+      name: "desktop",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, colorScheme: "dark" },
     },
     {
-      name: "desktop-dark",
-      use: { ...devices["Desktop Chrome"], colorScheme: "dark" },
+      name: "tablet",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 768, height: 1024 }, colorScheme: "light" },
     },
     {
       name: "mobile",
-      use: { ...devices["Pixel 7"], colorScheme: "light" },
+      use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, colorScheme: "light" },
     },
   ],
 });

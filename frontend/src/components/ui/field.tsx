@@ -7,7 +7,7 @@ import type {
 } from "react";
 
 const FIELD_BASE =
-  "w-full rounded-xl border border-stone-600 bg-surface text-sm text-white transition-colors " +
+  "w-full rounded-xl border border-stone-500 bg-surface text-sm text-white transition-colors " +
   "placeholder:text-stone-400 " +
   "focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100 " +
   "disabled:cursor-not-allowed disabled:bg-canvas disabled:text-stone-400 ";

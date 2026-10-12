@@ -1,4 +1,4 @@
-const { chromium, devices } = require("@playwright/test");
+const { chromium } = require("@playwright/test");
 const fs = require("node:fs");
 const path = require("node:path");
 const { tmpdir } = require('node:os');
@@ -32,36 +32,21 @@ async function settlePage(page) {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
 
-  for (const [mode, theme] of [["light", "light"], ["dark", "dark"]]) {
+  for (const [name, width, height] of [['desktop',1440,900],['tablet',768,1024],['mobile',390,844]]) {
     const ctx = await browser.newContext({
-      viewport: { width: 1440, height: 1000 },
-      deviceScaleFactor: 1,
-      colorScheme: mode,
-      reducedMotion: 'reduce',
+      viewport: {width,height}, deviceScaleFactor: 1, colorScheme: 'dark', reducedMotion: 'reduce',
     });
-    await ctx.addInitScript((t) => window.localStorage.setItem("theme", t), theme);
     const page = await ctx.newPage();
-
-    for (const [name, route] of PAGES) {
-      await page.goto(`${BASE}${route}`, { waitUntil: "networkidle" });
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
+    for (const [screen, route] of PAGES) {
+      await page.goto(`${BASE}${route}`, {waitUntil: 'networkidle'});
       await settlePage(page);
-      await page.screenshot({ path: path.join(OUT, `${name}-${mode}.png`), fullPage: true, animations: 'disabled' });
-      console.log(`  ${name}-${mode}.png`);
+      await page.screenshot({path: path.join(OUT, `${screen}-${name}.png`), fullPage: true, animations: 'disabled'});
+      console.log(`  ${screen}-${name}.png`);
     }
-    await ctx.close();
-  }
-
-  // Mobile width, both themes
-  for (const [mode, theme] of [["light", "light"], ["dark", "dark"]]) {
-    const ctx = await browser.newContext({ ...devices["Pixel 7"], colorScheme: mode, reducedMotion: 'reduce' });
-    await ctx.addInitScript((t) => window.localStorage.setItem("theme", t), theme);
-    const page = await ctx.newPage();
-    for (const [name, route] of PAGES) {
-      await page.goto(`${BASE}${route}`, { waitUntil: "networkidle" });
-      await settlePage(page);
-      await page.screenshot({ path: path.join(OUT, `${name}-mobile-${mode}.png`), fullPage: true, animations: 'disabled' });
-      console.log(`  ${name}-mobile-${mode}.png`);
-    }
+    if(errors.length)throw new Error(`Preview browser reported ${errors.length} runtime/console errors at ${name}`);
     await ctx.close();
   }
 

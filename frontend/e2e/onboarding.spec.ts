@@ -1,9 +1,6 @@
 import { test, expect } from './fixtures';
 test.use({trace:'off',screenshot:'off',video:'off'});
 
-test.beforeEach(async ({ page }, info) => {
-  if (info.project.name.includes('dark')) await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
-});
 test.afterEach(async ({ page }, info) => {
   await page.evaluate(() => window.scrollTo(0,0));
   if (info.status === 'passed' && !page.url().includes('/sign-in')) await page.screenshot({ path: info.outputPath('onboarding.png'), fullPage: true, animations: 'disabled' });

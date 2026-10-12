@@ -1,7 +1,6 @@
 import { test,expect } from './fixtures';
 test.use({actionTimeout:10000});
  test.afterEach(async({page},info)=>{if(info.status==='passed'){await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:info.outputPath('review.png'),fullPage:true,animations:'disabled'});}});
-test.beforeEach(async({page},info)=>{if(info.project.name.includes('dark'))await page.addInitScript(()=>localStorage.setItem('theme','dark'));});
 test('empty local fleet explains verified delivery without fabricated vehicles',async({page})=>{
   await page.goto('/logistics');
   await expect(page.getByRole('heading',{name:'The last mile. Connected.',exact:true})).toBeVisible({timeout:4000});

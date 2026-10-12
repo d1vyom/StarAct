@@ -1,6 +1,5 @@
 import {test,expect} from './fixtures';
 test.use({actionTimeout:10000});
-test.beforeEach(async({page},info)=>{if(info.project.name.includes('dark'))await page.addInitScript(()=>localStorage.setItem('theme','dark'));});
 test.afterEach(async({page},info)=>{if(info.status==='passed'){await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:info.outputPath('workspace.png'),fullPage:true,animations:'disabled'});}});
 test('controlled workspace refreshes counts, preserves order filter and signs out',async({page})=>{
   let signedIn=true;let count=1;
@@ -21,6 +20,8 @@ test('controlled workspace refreshes counts, preserves order filter and signs ou
 });
 
 test('business ledger shows real recent orders and listings with recorded delivery progress',async({page},info)=>{
+  const runtimeErrors:string[]=[];page.on('pageerror',e=>runtimeErrors.push(e.message));
+  if(info.project.name==='desktop')await page.setViewportSize({width:1191,height:855});
   const timestamp='2026-10-12T10:00:00Z';
   await page.route('**/api/session*',r=>r.fulfill({json:{user:{id:'11111111-1111-4111-8111-111111111111'},configured:true,csrfToken:'a'.repeat(64)}}));
   await page.route('**/api/backend/workspace/overview',r=>r.fulfill({json:{businesses:1,posts:1,inquiries:1,buy_orders:1,sell_orders:0,jobs:0,vehicles:0,pending_businesses:0,pending_vehicles:0}}));
@@ -34,7 +35,14 @@ test('business ledger shows real recent orders and listings with recorded delive
   const progress=page.getByRole('list',{name:'Delivery progress'});
   await expect(progress.getByText('Picked up',{exact:true})).toBeVisible();
   await expect(progress.getByText('Awaiting this step')).toHaveCount(1);
+  if(info.project.name==='desktop'){
+    const supplier=await page.getByRole('link',{name:/Need a supplier/}).boundingBox();
+    expect(supplier!.y+supplier!.height).toBeLessThanOrEqual(855);
+    expect((await page.getByRole('link',{name:'Local industrial supplies',exact:true}).locator('xpath=ancestor::li').boundingBox())!.height).toBeLessThanOrEqual(88);
+  }
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.evaluate(()=>document.fonts.ready);
+  expect(runtimeErrors).toEqual([]);
   await page.screenshot({path:info.outputPath('business-ledger.png'),fullPage:false,animations:'disabled'});
 });
 test('controlled empty account has setup actions and old supplier link reaches orders',async({page})=>{

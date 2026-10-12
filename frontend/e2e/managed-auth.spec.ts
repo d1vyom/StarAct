@@ -4,8 +4,7 @@ import {test,expect} from './fixtures';
 import {account,cleanupAccounts,login,mailLink,mutation,noBrowserSecrets,provider,read,users} from './auth-support';
 test.use({trace:'off',screenshot:'off',video:'off'});
 test.afterEach(async()=>cleanupAccounts());
-test('real confirmed signup, PKCE replay, recovery and sign-out',async({page,context},info)=>{
- if(info.project.name.includes('dark'))await page.addInitScript(()=>localStorage.setItem('theme','dark'));
+test('real confirmed signup, PKCE replay, recovery and sign-out',async({page,context})=>{
  const email=`staract-signup-${randomUUID()}@example.test`,password=`Local-${randomUUID()}-9a!`;
  await page.goto('/sign-in');await page.getByRole('button',{name:'Create an account',exact:true}).click();
  await page.getByLabel('Email address').fill(email);await page.getByLabel(/^Password/).fill(password);await page.getByRole('button',{name:'Create account',exact:true}).click();
