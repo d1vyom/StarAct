@@ -104,3 +104,4 @@ html { scroll-padding-block: 6rem; }
   body:has(nav[aria-label="Quick navigation"]) { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
   :where(input,select,textarea,button,a):focus { scroll-margin-bottom: 6rem; }
 }
+body:has(.account-screen) > footer { display: none; }

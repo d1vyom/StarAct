@@ -8,7 +8,7 @@ test('one charcoal theme ignores system preference and stale theme storage', asy
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(20, 24, 21)');
     await expect(page.locator('body')).toHaveCSS('color', 'rgb(255, 255, 255)');
     await expect(page.getByRole('button', { name: /switch to .* mode|toggle theme/i })).toHaveCount(0);
-    const button=page.getByRole('button',{name:'Sign in',exact:true});
+    const button=page.getByRole('button',{name:'Log in',exact:true});
     await expect(button).toHaveCSS('background-color','rgb(37, 209, 98)');
     await expect(button).toHaveCSS('color','rgb(16, 32, 22)');
   }
@@ -89,7 +89,7 @@ test('reduced motion and unavailable routes provide useful content', async ({ pa
 
 test('primary account action stays readable in both themes and on hover', async ({ page }) => {
   await page.goto('/sign-in');
-  const button=page.getByRole('button',{name:'Sign in',exact:true});
+  const button=page.getByRole('button',{name:'Log in',exact:true});
   for (const hover of [false,true]) {
     if (hover) await button.hover();
     const ratio=await button.evaluate(el => {

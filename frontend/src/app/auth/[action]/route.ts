@@ -9,6 +9,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ac
     guardMutation(request);
     const { action } = await context.params;
     const input = await authBody(request);
+    if (action === 'google') throw new HttpError(410, 'Use email and password to access StarAct.');
     const client = createAuthClient(request, cookies);
     const email = typeof input.email === 'string' ? input.email.trim() : '';
     const password = typeof input.password === 'string' ? input.password : '';
@@ -20,11 +21,6 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ac
     switch (action) {
       case 'sign-in': result = await client.auth.signInWithPassword({ email, password }); break;
       case 'sign-up': result = await client.auth.signUp({ email, password, options: { emailRedirectTo: callback } }); break;
-      case 'google': {
-        const oauth = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: callback, skipBrowserRedirect: true } });
-        if (oauth.error || !oauth.data.url) throw new HttpError(503, 'Google sign-in is unavailable. Try email sign-in.');
-        return privateResponse(NextResponse.json({ url: oauth.data.url }), cookies);
-      }
       case 'reset-request': result = await client.auth.resetPasswordForEmail(email, { redirectTo: `${appOrigin()}/auth/callback?next=/reset-password` }); break;
       case 'reset-confirm': {
         if (!await verifiedSession(client)) throw new HttpError(401, 'Open your password recovery link again');

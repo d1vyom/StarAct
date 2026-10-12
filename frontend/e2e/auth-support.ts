@@ -19,7 +19,7 @@ export async function account(){
 }
 export async function login(page:Page,user:{email:string;password:string}){
  await page.goto('/sign-in');await page.getByLabel('Email address').fill(user.email);await page.getByLabel(/^Password/).fill(user.password);
- await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/\/workspace/);
+ await page.getByRole('button',{name:'Log in',exact:true}).click();await expect(page).toHaveURL(/\/workspace/);
 }
 export async function mutation(page:Page,path:string,body:unknown={},method='POST'){
  return page.evaluate(async({path,body,method})=>{

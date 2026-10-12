@@ -24,6 +24,17 @@ test('unsafe return destinations cannot leave the app', () => {
   expect(safeReturnPath('/workspace?tab=orders')).toBe('/workspace?tab=orders');
 });
 
+test('retired Google initiation returns 410 without any provider request', async () => {
+  let calls=0;
+  global.fetch=async()=>{calls++;return Response.json({url:'https://project.test/auth/v1/authorize'});};
+  const response=await authAction(actionRequest({}),{params:Promise.resolve({action:'google'})});
+  expect(response.status).toBe(410);
+  expect(calls).toBe(0);
+  expect(response.headers.get('cache-control')).toBe('private, no-store');
+  const foreign=new NextRequest('https://staract.test/auth/google',{method:'POST',headers:{origin:'https://evil.test'},body:'{}'});
+  expect((await authAction(foreign,{params:Promise.resolve({action:'google'})})).status).toBe(403);
+});
+
 test('mutations require both configured origin and matching csrf proof', () => {
   const token = 'a'.repeat(64);
   const headers = { origin: 'https://staract.test', cookie: `staract-csrf=${token}`, 'x-csrf-token': token };

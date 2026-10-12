@@ -1,25 +1,53 @@
 import { test, expect } from './fixtures';
+test.use({trace:'off',screenshot:'off',video:'off'});
 
 test.beforeEach(async ({ page }, info) => {
   if (info.project.name.includes('dark')) await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
 });
 test.afterEach(async ({ page }, info) => {
   await page.evaluate(() => window.scrollTo(0,0));
-  if (info.status === 'passed') await page.screenshot({ path: info.outputPath('onboarding.png'), fullPage: true, animations: 'disabled' });
+  if (info.status === 'passed' && !page.url().includes('/sign-in')) await page.screenshot({ path: info.outputPath('onboarding.png'), fullPage: true, animations: 'disabled' });
 });
 const session = { user: { id: '11111111-1111-4111-8111-111111111111', email: 'owner@example.test' }, configured: true, csrfToken: 'a'.repeat(64) };
 
-test('controlled auth responses: sign-in error, Google choice and email confirmation', async ({ page }) => {
+test('mobile email registration and recovery reflow above a reduced keyboard viewport',async({page})=>{
+  await page.route('**/api/session*',r=>r.fulfill({json:{...session,user:null}}));
+  await page.setViewportSize({width:360,height:480});
+  await page.goto('/register');
+  await expect(page.getByRole('heading',{name:'Join your local network.'})).toBeVisible();
+  await page.getByRole('button',{name:'Create account',exact:true}).click();
+  await expect(page.getByLabel('Email address')).toBeFocused();
+  expect(await page.getByLabel('Email address').evaluate((el:HTMLInputElement)=>el.validity.valueMissing)).toBe(true);
+  const submit=page.getByRole('button',{name:'Create account',exact:true});await submit.focus();
+  expect((await submit.boundingBox())!.y+(await submit.boundingBox())!.height).toBeLessThanOrEqual(480);
+  await page.getByRole('button',{name:'Back to log in',exact:true}).click();
+  await page.getByRole('button',{name:'Forgot password?',exact:true}).click();
+  await expect(page.getByLabel(/^Password/)).toHaveCount(0);
+  await page.getByRole('button',{name:'Send recovery link'}).focus();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test('controlled email-only account validates, reveals password and confirms registration', async ({ page }) => {
   await page.route('**/api/session*', r => r.fulfill({ json: { ...session, user: null } }));
   await page.route('**/auth/sign-in', r => r.fulfill({ status: 400, json: { detail: 'Check your email, password and confirmation.' } }));
   await page.route('**/auth/sign-up', r => r.fulfill({ json: { ok: true, message: 'Check your email for the next step.' } }));
   await page.goto('/sign-in');
-  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible({ timeout: 5000 });
+  await expect(page.getByRole('heading',{name:'Welcome back.'})).toBeVisible();
+  await expect(page.getByRole('button', { name: /Google/i })).toHaveCount(0);
+  await expect(page.getByRole('navigation',{name:'Quick navigation'})).toHaveCount(0);
+  await expect(page.getByLabel(/^Password/)).toHaveAttribute('autocomplete','current-password');
+  await page.getByRole('button',{name:'Show password',exact:true}).click();
+  await expect(page.getByLabel(/^Password/)).toHaveAttribute('type','text');
+  await page.getByRole('button',{name:'Hide password',exact:true}).click();
+  await expect(page.getByLabel(/^Password/)).toHaveAttribute('type','password');
   await page.getByLabel('Email address').fill('owner@example.test');
   await page.getByLabel(/^Password/).fill('Local-test-password');
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page.locator('p[role="alert"]')).toContainText('confirmation');
   await page.getByRole('button', { name: 'Create an account', exact: true }).click();
+  await expect(page.getByLabel(/^Password/)).toHaveAttribute('autocomplete','new-password');
+  await expect(page.getByLabel(/^Password/)).toHaveValue('');
+  await page.getByLabel(/^Password/).fill('Local-test-password');
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Confirm your email');
 });
