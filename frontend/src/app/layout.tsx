@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import localFont from 'next/font/local';
 import "./globals.css";
-import { SiteFooter, SiteHeader, ThemeProvider } from "@/components/layout";
+import { SiteFooter, SiteHeader } from "@/components/layout";
 
 const inter = Inter({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-inter",
 });
+const wordmark = localFont({ src: './fonts/Michroma-Regular.ttf', variable: '--font-wordmark', display: 'swap' });
 
 export const metadata: Metadata = {
   title: {
@@ -20,12 +22,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={inter.variable}>
+    <html lang="en" className={`${inter.variable} ${wordmark.variable}`}>
       <body className="flex min-h-screen flex-col font-sans">
-        <ThemeProvider>
           <a
             href="#main"
-            className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary-600 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+            className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary-600 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ink"
           >
             Skip to content
           </a>
@@ -34,7 +35,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {children}
           </main>
           <SiteFooter />
-        </ThemeProvider>
       </body>
     </html>
   );

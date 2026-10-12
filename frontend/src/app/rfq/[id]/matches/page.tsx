@@ -92,13 +92,13 @@ export default function MatchesPage() {
       <div className="mx-auto max-w-3xl">
         {rfq && (
           <Card className="p-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+            <p className="text-xs font-semibold uppercase tracking-wider text-stone-400 ">
               Your requirement
             </p>
-            <p className="mt-2 text-sm leading-relaxed text-stone-800 dark:text-stone-200">
+            <p className="mt-2 text-sm leading-relaxed text-stone-100 ">
               {rfq.description}
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-stone-500 dark:text-stone-400">
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-stone-400 ">
               {rfq.quantity && <Badge>{rfq.quantity}</Badge>}
               {rfq.category && rfq.category !== "general" && (
                 <Badge tone="primary">{categoryLabel(rfq.category)}</Badge>
@@ -109,13 +109,13 @@ export default function MatchesPage() {
         )}
 
         <div className="mt-8 flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-xl font-bold tracking-tight text-stone-900 dark:text-white">
+          <h1 className="text-xl font-bold tracking-tight text-white ">
             {matches.length === 0
               ? "No matches yet"
               : `${matches.length} verified supplier${matches.length === 1 ? "" : "s"} matched`}
           </h1>
           {matches.length > 0 && (
-            <span className="text-xs text-stone-500 dark:text-stone-400">
+            <span className="text-xs text-stone-400 ">
               Ranked by fit · reason shown for each
             </span>
           )}
@@ -149,18 +149,18 @@ export default function MatchesPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-bold text-stone-400">#{idx + 1}</span>
-                      <h2 className="truncate font-semibold text-stone-900 dark:text-white">
+                      <h2 className="truncate font-semibold text-white ">
                         {m.business.name}
                       </h2>
                       <VerificationBadge state={m.business.verification_state} />
                       <Badge tone="primary">{categoryLabel(m.business.category)}</Badge>
                     </div>
 
-                    <p className="mt-2 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
+                    <p className="mt-2 text-sm leading-relaxed text-stone-300 ">
                       {m.reason}
                     </p>
 
-                    <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-stone-500 dark:text-stone-400">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-stone-400 ">
                       {m.business.locality && (
                         <span className="inline-flex items-center gap-1">
                           <MapPin size={12} aria-hidden /> {m.business.locality}
@@ -169,7 +169,7 @@ export default function MatchesPage() {
                       {m.business.phone && (
                         <a
                           href={`tel:${m.business.phone.replace(/\s/g, "")}`}
-                          className="inline-flex items-center gap-1 underline-offset-2 hover:text-primary-700 hover:underline dark:hover:text-primary-400"
+                          className="inline-flex items-center gap-1 underline-offset-2 hover:text-primary-400 hover:underline "
                         >
                           <Phone size={12} aria-hidden /> {m.business.phone}
                         </a>
@@ -200,7 +200,7 @@ export default function MatchesPage() {
           </ul>
         )}
 
-        <p className="mt-8 flex items-start gap-1.5 text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+        <p className="mt-8 flex items-start gap-1.5 text-xs leading-relaxed text-stone-400 ">
           <ArrowRight size={12} className="mt-0.5 shrink-0" aria-hidden />
           Deal pricing is negotiated directly with the supplier — StarAct never takes a cut of your
           trade value. Commission applies to the transport fee only.

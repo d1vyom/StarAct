@@ -1,6 +1,6 @@
-# StarAct charcoal and green redesign — review draft
+# StarAct charcoal and green redesign — approved design
 
-Status: proposed design, awaiting visual selection and approval. No production implementation is authorized by this document alone. The user explicitly requested a plan and frontend examples before the build.
+Status: approved2026-10-12. The user selected displayed concept3 (Business Ledger) and explicitly requested continuing implementation. Use its charcoal workspace/sidebar and email login as the visual target.
 
 ## Purpose and requirements
 

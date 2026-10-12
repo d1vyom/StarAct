@@ -5,22 +5,19 @@
 /* ---------------------------------------------------------------- tokens -- */
 
 :root {
-  color-scheme: light;
-  --canvas: #f7f7f2; --surface: #ffffff; --muted: #566171; --border: #d1d5db;
-}
-
-.dark {
   color-scheme: dark;
-  --canvas: #071629; --surface: #13243a; --muted: #b8c3d1; --border: #314359;
+  --canvas: #141815; --surface: #1D1D1D; --muted: #B4BCB7; --border: #3A413D;
 }
 
 body {
-  @apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100;
+  @apply bg-canvas text-white antialiased;
+  font-size: 16px;
+  line-height: 1.6;
 }
 
 @layer components {
   .container-page {
-    @apply mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8;
+    @apply mx-auto w-full max-w-[1280px] px-5 sm:px-6 lg:px-8;
   }
 }
 
@@ -52,11 +49,11 @@ body {
 @supports (backdrop-filter: blur(16px)) {
   .glass-header { background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(16px); }
 }
-.hero-stage { background-image: radial-gradient(ellipse at 95% 20%, #24415c 0%, transparent 58%); }
+.hero-stage { background: #1D1D1D; }
 @layer components {
-  .action-link { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-stone-800 dark:bg-ice dark:text-ink dark:hover:bg-white; }
+  .action-link { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary-600 px-6 py-3 text-sm font-semibold text-ink transition-colors hover:bg-primary-700; }
   .eyebrow { @apply text-xs font-semibold uppercase tracking-[.16em] text-muted; }
-  .section-title { @apply text-3xl font-medium leading-[1.12] tracking-[-.05em] sm:text-5xl; }
+  .section-title { @apply text-3xl font-semibold leading-[1.15] tracking-[-.035em] sm:text-5xl; }
 }
 
 /* ---------------------------------------------------------------- a11y ---- */
@@ -93,20 +90,11 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: theme("colors.stone.100");
+  background: theme("colors.stone.950");
 }
 
 ::-webkit-scrollbar-thumb {
-  background: theme("colors.stone.300");
+  background: theme("colors.stone.600");
   border-radius: 9999px;
-  border: 2px solid theme("colors.stone.100");
-}
-
-.dark ::-webkit-scrollbar-track {
-  background: theme("colors.stone.900");
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: theme("colors.stone.700");
-  border-color: theme("colors.stone.900");
+  border: 2px solid theme("colors.stone.950");
 }

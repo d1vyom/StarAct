@@ -5,13 +5,13 @@ import type { HTMLAttributes } from "react";
 type Tone = "neutral" | "primary" | "success" | "warning" | "info" | "danger";
 
 const TONES: Record<Tone, string> = {
-  neutral: "bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300",
-  primary: "bg-primary-50 text-primary-700 dark:bg-primary-900/50 dark:text-primary-300",
+  neutral: "bg-stone-800 text-stone-200  ",
+  primary: "bg-primary-950 text-primary-400  ",
   success:
-    "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400",
-  warning: "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400",
-  info: "bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300",
-  danger: "bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-400",
+    "bg-emerald-950/40 text-emerald-300  ",
+  warning: "bg-amber-950/40 text-amber-300  ",
+  info: "bg-sky-950/40 text-sky-300  ",
+  danger: "bg-red-950/40 text-red-300  ",
 };
 
 export function Badge({
@@ -85,16 +85,16 @@ export function Stat({
   className?: string;
 }) {
   return (
-    <div className={cn("rounded-xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900", className)}>
+    <div className={cn("rounded-xl border border-stone-700 bg-surface p-5  ", className)}>
       {Icon && (
-        <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary-50 text-primary-700 dark:bg-primary-900/50 dark:text-primary-300">
+        <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary-950 text-primary-400  ">
           <Icon size={18} aria-hidden />
         </span>
       )}
-      <p className="mt-3 text-2xl font-bold tracking-tight text-stone-900 dark:text-white">
+      <p className="mt-3 text-2xl font-bold tracking-tight text-white ">
         {value}
       </p>
-      <p className="text-sm text-stone-500 dark:text-stone-400">{label}</p>
+      <p className="text-sm text-stone-400 ">{label}</p>
     </div>
   );
 }
@@ -105,7 +105,7 @@ export function ScoreBar({ score }: { score: number }) {
   return (
     <div className="flex items-center gap-2" title={`Match fit ${pct}%`}>
       <div
-        className="h-1.5 w-20 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800"
+        className="h-1.5 w-20 overflow-hidden rounded-full bg-stone-700 "
         role="progressbar"
         aria-valuenow={pct}
         aria-valuemin={0}
@@ -114,7 +114,7 @@ export function ScoreBar({ score }: { score: number }) {
       >
         <div className="h-full rounded-full bg-primary-500" style={{ width: `${pct}%` }} />
       </div>
-      <span className="text-xs font-semibold tabular-nums text-stone-700 dark:text-stone-300">
+      <span className="text-xs font-semibold tabular-nums text-stone-200 ">
         {pct}%
       </span>
     </div>

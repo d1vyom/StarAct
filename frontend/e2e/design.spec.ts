@@ -1,5 +1,20 @@
 import { test, expect } from './fixtures';
 
+test('one charcoal theme ignores system preference and stale theme storage', async ({ page }, info) => {
+  for (const preference of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: preference, reducedMotion: 'reduce' });
+    await page.addInitScript(value => localStorage.setItem('theme', value), preference === 'dark' ? 'light' : 'dark');
+    await page.goto('/sign-in');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(20, 24, 21)');
+    await expect(page.locator('body')).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect(page.getByRole('button', { name: /switch to .* mode|toggle theme/i })).toHaveCount(0);
+    const button=page.getByRole('button',{name:'Sign in',exact:true});
+    await expect(button).toHaveCSS('background-color','rgb(37, 209, 98)');
+    await expect(button).toHaveCSS('color','rgb(16, 32, 22)');
+  }
+  await page.screenshot({path:info.outputPath('fixed-theme.png'),fullPage:true,animations:'disabled'});
+});
+
 test.beforeEach(async ({ page }, info) => {
   if (info.project.name.includes('dark')) await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
 });

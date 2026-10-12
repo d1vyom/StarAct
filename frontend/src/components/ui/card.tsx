@@ -5,8 +5,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        "rounded-2xl border border-stone-200 bg-white shadow-card",
-        "dark:border-stone-800 dark:bg-stone-900 dark:shadow-none",
+        "rounded-2xl border border-stone-700 bg-surface shadow-card",
         className
       )}
       {...props}
@@ -32,15 +31,15 @@ export function PageHeading({
     <div className={cn("flex flex-wrap items-start justify-between gap-4", className)}>
       <div className="min-w-0">
         {eyebrow && (
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary-400 ">
             {eyebrow}
           </p>
         )}
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl dark:text-white">
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl ">
           {title}
         </h1>
         {description && (
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-stone-600 dark:text-stone-300">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-stone-300 ">
             {description}
           </p>
         )}

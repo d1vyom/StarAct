@@ -1,6 +1,6 @@
-# StarAct charcoal and green redesign implementation plan — review draft
+# StarAct charcoal and green redesign implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans for the recommended Native workflow, or superpowers:subagent-driven-development if the user selects it. Follow the spec and TDD task by task. This is a proposed plan, not an instruction to begin before design approval.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans for the recommended Native workflow, or superpowers:subagent-driven-development if the user selects it. Follow the spec and TDD task by task. Approved 2026-10-12 with displayed concept3 (Business Ledger); continue Native execution.
 
 **Goal:** Deliver the approved charcoal/green design across StarAct, with clearer responsive business workflows and email-only managed accounts.
 
@@ -27,7 +27,7 @@
 4. Removing OAuth must not break email confirmation/recovery callbacks, replay protection or existing UUID ownership — Task3/6.
 5. Pending/revoked/legacy records must retain truthful status and legal actions, regardless of green styling or responsive layout — Tasks4–6.
 
-## Task1: Establish the fixed theme and typography
+## Task 1: Establish the fixed theme and typography
 
 **Files:** frontend/tailwind.config.ts, frontend/src/app/globals.css, frontend/src/app/layout.tsx, frontend/src/components/layout/{theme-provider.tsx,theme-toggle.tsx,index.ts,site-header.tsx}, frontend/src/components/ui/{button.tsx,card.tsx,badge.tsx,field.tsx,feedback.tsx,tabs.tsx}, frontend/package.json/package-lock.json; frontend/e2e/design.spec.ts; a licence file beside any bundled wordmark font. The header change here removes theme imports/controls only; Task2 owns its navigation redesign.
 
@@ -38,7 +38,7 @@
 - [ ] GREEN: Run focused cases, `npm run test:unit`, typecheck and lint. Inspect one desktop/mobile shared-component capture outside Git; confirm the wordmark font does not reach body/form text.
 - [ ] Commit/push the foundation after passing checks.
 
-## Task2: Rebuild navigation and the business-focused homepage
+## Task 2: Rebuild navigation and the business-focused homepage
 
 **Files:** frontend/src/components/layout/{site-header.tsx,site-footer.tsx}, new focused mobile/account-navigation components only if needed, frontend/src/components/marketing/*, frontend/src/app/page.tsx; frontend/e2e/design.spec.ts.
 
@@ -49,7 +49,7 @@
 - [ ] GREEN: Run design/navigation cases across viewports and both system preferences. Check safe-area and reduced-motion behaviour. Inspect desktop/mobile captures against the selected target.
 - [ ] Commit/push passing navigation and homepage changes.
 
-## Task3: Deliver the email-only account experience
+## Task 3: Deliver the email-only account experience
 
 **Files:** frontend/src/components/features/auth/{auth-form.tsx,account-gate.tsx}, frontend/src/app/{sign-in,register,reset-password}/page.tsx, frontend/src/app/auth/[action]/route.ts, frontend/src/lib/api.ts only where Google-only types exist; frontend/tests/auth.spec.ts, frontend/e2e/onboarding.spec.ts, frontend/e2e/managed-auth.spec.ts.
 
@@ -61,7 +61,7 @@
 - [ ] GREEN: Run unit Auth cases and controlled onboarding, then real local email signup/confirmation/reset/sign-in/sign-out. Confirm mobile keyboard does not hide submission/recovery actions and screenshots/traces never capture credentials.
 - [ ] Commit/push passing email account changes.
 
-## Task4: Redesign public business discovery, supply/demand and fleet
+## Task 4: Redesign public business discovery, supply/demand and fleet
 
 **Files:** frontend/src/components/features/business/*, marketplace/*, logistics/{fleet-list.tsx,booking-form.tsx}; frontend/src/app/{directory,businesses,marketplace,rfq,logistics} route pages; frontend/e2e/{marketplace,onboarding,logistics}.spec.ts.
 
@@ -72,7 +72,7 @@
 - [ ] GREEN: Run the affected browser cases; inspect representative list/detail/form states at mobile/desktop and zoom. Confirm all visible controls remain functional.
 - [ ] Commit/push passing public workflow changes.
 
-## Task5: Apply the design to private trade, workspaces and team tools
+## Task 5: Apply the design to private trade, workspaces and team tools
 
 **Files:** frontend/src/components/features/{inquiries,orders,workspace,admin}/*, logistics/{job-list.tsx,job-actions.tsx}; relevant route shells; frontend/e2e/{inquiries,orders,workspaces,admin,logistics}.spec.ts.
 
@@ -83,7 +83,7 @@
 - [ ] GREEN: Run affected browser checks and existing backend regression tests against the disposable target. Compare representative private product-only captures outside Git. No schema/API changes should be needed.
 - [ ] Commit/push passing private workflow changes.
 
-## Task6: Rehearse the complete working platform and review the diff
+## Task 6: Rehearse the complete working platform and review the diff
 
 **Files:** frontend/playwright.config.ts, frontend/playwright.auth.config.ts, frontend/e2e/{fixtures,auth-support,network-flow,managed-auth}.ts/spec.ts as applicable, frontend/scripts/screenshots.cjs; new dated docs/audits release report.
 
@@ -95,7 +95,7 @@
 - [ ] Complete Ponytail review, security review focused on Auth/nav changes and an independent whole-diff review; fix material findings through RED/GREEN regression checks. Do not claim test fixtures prove provider integration.
 - [ ] Commit/push passing verification changes and record exact evidence, remaining external gates and dependency advisories.
 
-## Task7: Synchronize docs and hand off localhost
+## Task 7: Synchronize docs and hand off localhost
 
 **Files:** README.md, AGENTS.md, docs/{DESIGN,ONBOARDING,TECH,PRD}.md where requirements changed, release report, plan checkbox/ignored progress ledger.
 
@@ -106,4 +106,4 @@
 
 ## Review gate
 
-This draft is ready for design discussion, not execution. First select/refine one of the three visual concepts and approve the written design/plan. Native sequential implementation is recommended because tokens, shared primitives, navigation and account screens share interfaces. No product files, dependencies, database or runtime are changed during this design stage.
+The user approved displayed concept3 and continuing on2026-10-12. The selected workspace and email login are the visual target. Native sequential implementation is recommended because tokens, shared primitives, navigation and account screens share interfaces. No product files, dependencies, database or runtime are changed during this design stage.
