@@ -5,6 +5,7 @@ param(
   [switch]$Restart
 )
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'smtp-settings.ps1')
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $runtime=Get-Content -LiteralPath $RuntimeFile -Raw | ConvertFrom-Json
 $database=[Uri]$runtime.database_url
@@ -19,6 +20,7 @@ if(-not(Test-Path -LiteralPath $runtime.admin_token_file)){throw 'Refusing start
 $local=Join-Path $repo '.local'
 $stateFile=Join-Path $local 'processes.json'
 if($EnableSmtp){
+  $smtpSettings=Read-SmtpSettings (Join-Path $repo '.env.smtp.local')
   & python (Join-Path $PSScriptRoot 'configure-local-smtp.py') --project $runtime.auth_project --settings (Join-Path $repo '.env.smtp.local') --check
   if($LASTEXITCODE -ne 0){throw 'SMTP settings are incomplete; no fallback to local delivery'}
 }elseif($providerInfo.smtp){throw 'SMTP is already enabled; supply -EnableSmtp to load its private credentials'}
@@ -50,27 +52,25 @@ if($LASTEXITCODE -ne 0){throw 'Local PostgreSQL did not start'}
 $databaseName=$database.AbsolutePath.TrimStart('/')
 $exists=& docker exec staract-rebuild-postgres psql -U postgres -d postgres -Atc "SELECT 1 FROM pg_database WHERE datname='$databaseName'"
 if($LASTEXITCODE -ne 0 -or $exists.Trim() -ne '1'){throw 'Selected retained database does not exist; no database was created or migrated'}
-if($EnableSmtp){
+try{
+ if($EnableSmtp){
   & python (Join-Path $PSScriptRoot 'configure-local-smtp.py') --project $runtime.auth_project --settings (Join-Path $repo '.env.smtp.local') --apply
   if($LASTEXITCODE -ne 0){throw 'Local SMTP configuration failed'}
-  foreach($line in Get-Content -LiteralPath (Join-Path $repo '.env.smtp.local')){
-    if($line.Trim() -match '^(STARACT_SMTP_[A-Z_]+)=(.*)$'){
-      $key=$Matches[1];$value=$Matches[2].Trim()
-      if($value.Length -ge 2 -and $value[0] -eq $value[-1] -and $value[0] -in @('"',"'")){$value=$value.Substring(1,$value.Length-2)}
-      [Environment]::SetEnvironmentVariable($key,$value,'Process')
-    }
-  }
+  foreach($property in $smtpSettings.PSObject.Properties){[Environment]::SetEnvironmentVariable($property.Name,$property.Value,'Process')}
   $null=& $node $npmCli exec --yes --package=supabase@2.120.0 -- supabase stop --project-id $providerInfo.id --workdir $runtime.auth_project 2> (Join-Path $local 'auth-stop.log')
   if($LASTEXITCODE -ne 0){throw 'Could not stop the selected local provider with data retained'}
-}
+ }
 $null=& $node $npmCli exec --yes --package=supabase@2.120.0 -- supabase start -x realtime,storage-api,imgproxy,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor --workdir $runtime.auth_project 2> (Join-Path $local 'auth-start.log')
 if($LASTEXITCODE -ne 0){throw 'Selected local Auth did not start; inspect private local logs'}
 $statusText=& $node $npmCli exec --yes --package=supabase@2.120.0 -- supabase status --output json --workdir $runtime.auth_project 2> (Join-Path $local 'auth-status.log')
 if($LASTEXITCODE -ne 0){throw 'Selected local Auth status failed'}
 $authStatus=$statusText|ConvertFrom-Json
 if($authStatus.API_URL -ne 'http://127.0.0.1:54321' -or -not $authStatus.PUBLISHABLE_KEY){throw 'Refusing an unexpected Auth endpoint/key configuration'}
+}finally{
 # Only the local Auth process needs SMTP authority; API/frontend do not inherit it.
 foreach($key in @('HOST','PORT','USER','PASSWORD','FROM','SENDER_NAME')){[Environment]::SetEnvironmentVariable('STARACT_SMTP_'+$key,$null,'Process')}
+ $smtpSettings=$null
+}
 $env:DATABASE_URL=$runtime.database_url;$env:ALLOW_SQLITE='false';$env:OPENAI_API_KEY='';$env:E2E_RUN_ID=''
 $env:SUPABASE_URL=$authStatus.API_URL;$env:SUPABASE_PUBLISHABLE_KEY=$authStatus.PUBLISHABLE_KEY
 $env:SUPABASE_JWT_AUDIENCE='authenticated';$env:SUPABASE_JWT_ALGORITHMS='["ES256","RS256"]';$env:SUPABASE_ALLOW_LEGACY_HS256='false'
@@ -83,7 +83,7 @@ try{
   $web=Start-Process -FilePath $node -ArgumentList @(('"'+(Join-Path $repo 'frontend/node_modules/next/dist/bin/next')+'"'),'start','--hostname','127.0.0.1','--port','3000') -WorkingDirectory (Join-Path $repo 'frontend') -RedirectStandardOutput (Join-Path $local 'web.log') -RedirectStandardError (Join-Path $local 'web-error.log') -WindowStyle Hidden -PassThru
   foreach($url in @('http://127.0.0.1:8000/api/health','http://localhost:3000/api/health')){
     $ready=$false
-    for($attempt=0;$attempt -lt 40;$attempt++){try{if((Invoke-RestMethod $url -TimeoutSec 2).status -eq 'ok'){$ready=$true;break}}catch{};Start-Sleep -Milliseconds 500}
+    for($attempt=0;$attempt -lt 40;$attempt++){try{if((Invoke-RestMethod $url -NoProxy -TimeoutSec 2).status -eq 'ok'){$ready=$true;break}}catch{};Start-Sleep -Milliseconds 500}
     if(-not $ready){throw 'Owned local service did not become healthy; build the frontend and inspect private logs'}
   }
   @{api=@{pid=$api.Id;created=(Get-CimInstance Win32_Process -Filter "ProcessId=$($api.Id)").CreationDate.ToUniversalTime().ToString('o')};web=@{pid=$web.Id;created=(Get-CimInstance Win32_Process -Filter "ProcessId=$($web.Id)").CreationDate.ToUniversalTime().ToString('o')}}|ConvertTo-Json -Depth 3|Set-Content -LiteralPath $stateFile -Encoding utf8

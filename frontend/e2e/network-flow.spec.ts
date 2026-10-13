@@ -3,7 +3,7 @@ import type {Page} from '@playwright/test';
 import {test,expect,API,ADMIN_TOKEN} from './fixtures';
 import {account,cleanupAccounts,login,mutation,read,noBrowserSecrets} from './auth-support';
 test.use({trace:'off',screenshot:'off',video:'off',actionTimeout:10000});
-test.afterEach(async()=>cleanupAccounts());
+test.afterEach(async({context})=>cleanupAccounts(context));
 
 async function business(page:Page,name:string){
  await page.goto('/register');await page.getByLabel('Business name').fill(name);await page.getByRole('textbox',{name:'Contact mobile'}).fill('9876543210');

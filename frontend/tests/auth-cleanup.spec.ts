@@ -11,6 +11,13 @@ test.beforeAll(async()=>{
 });
 test.afterEach(()=>{global.fetch=originalFetch;helpers.users.splice(0);});
 
+test('temporary account cleanup closes active browser pages before deleting their account',async({browser})=>{
+  const context=await browser.newContext();await context.newPage();
+  helpers.users.push('11111111-1111-4111-8111-111111111111');
+  global.fetch=async()=>{expect(context.pages()).toHaveLength(0);return new Response(null,{status:204});};
+  try{await helpers.cleanupAccounts(context);}finally{await context.close();}
+});
+
 test('temporary account cleanup retries one transient deletion without discarding its ownership marker',async()=>{
   const id='11111111-1111-4111-8111-111111111111';helpers.users.push(id);let calls=0;
   global.fetch=async(input,init)=>{

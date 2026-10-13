@@ -3,17 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {test,expect} from './fixtures';
 import {account,cleanupAccounts,login,mailLink,mutation,noBrowserSecrets,provider,read,users} from './auth-support';
 test.use({trace:'off',screenshot:'off',video:'off'});
-test.afterEach(async()=>{
- try{await cleanupAccounts();}
- catch(error){
-  const container=process.env.E2E_AUTH_CONTAINER||'';
-  if(/^supabase_auth_staract-local-auth-[a-z0-9]+$/.test(container)){
-   const logs=execFileSync(process.env.E2E_DOCKER_COMMAND||'docker',['logs','--since','2m',container],{encoding:'utf8',stdio:['ignore','pipe','pipe'],windowsHide:true});
-   console.error('Local Auth cleanup SQL classifiers:',JSON.stringify({deadlock:/deadlock detected/i.test(logs),serialization:/could not serialize/i.test(logs),foreignKey:/violates foreign key constraint/i.test(logs),constraintNames:[...logs.matchAll(/violates foreign key constraint ["\\]+([a-zA-Z0-9_]+)/g)].map(m=>m[1])}));
-  }
-  throw error;
- }
-});
+test.afterEach(async({context})=>cleanupAccounts(context));
 test('real confirmed signup, PKCE replay, recovery and sign-out',async({page,context})=>{
  const email=`staract-signup-${randomUUID()}@example.test`,password=`Local-${randomUUID()}-9a!`;
  await page.goto('/sign-in');await page.getByRole('button',{name:'Create an account',exact:true}).click();

@@ -12,6 +12,8 @@ The default sender only supports team recipients; public email registration need
 
 Local delivery is explicitly identified in account feedback and opens the Mailpit test inbox; personal inboxes receive nothing in that mode. Confirmation resend uses the same guarded PKCE flow and remains retryable on failure. For free external SMTP setup and exact credential fields, follow [email setup](EMAIL_SETUP.md). A failed login also offers confirmation resend without exposing whether an account exists.
 
+If the server has no verified delivery mode, account feedback explains that email delivery setup needs attention instead of directing users to a personal inbox. Once the retained provider uses Brevo, restart with -EnableSmtp to reload the ignored credentials; missing settings fail before owned application processes are stopped.
+
 ## Profiles and field visits
 
 All categories in Meerut are accepted. Businesses and vehicles start pending, including buyers; team verification with a reason enables commerce. Ownership uses account UUIDs, never contact matching. Public contact requires consent; precise coordinates, addresses and GST stay private. Transferring a business profile revokes the former owner's private post access; it does not silently reassign the original author's historical private posts. Those posts remain preserved for separately reviewed reconciliation.

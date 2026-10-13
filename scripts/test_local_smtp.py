@@ -1,8 +1,11 @@
 """Offline CLI contracts. No provider calls, credentials or retained data."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import socket
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import threading
 import sys
 import tempfile
 import tomllib
@@ -10,6 +13,7 @@ import unittest
 
 SCRIPT = Path(__file__).with_name('configure-local-smtp.py')
 START = Path(__file__).with_name('start-local.ps1')
+SETTINGS = Path(__file__).with_name('smtp-settings.ps1')
 
 
 class SMTPConfigurationTests(unittest.TestCase):
@@ -73,6 +77,43 @@ class SMTPConfigurationTests(unittest.TestCase):
         self.assertEqual(len(backups), 1)
         self.assertEqual(backups[0].read_text(encoding='utf-8'), self.original)
         self.assertNotIn(self.values['STARACT_SMTP_PASSWORD'], self.config.read_text(encoding='utf-8'))
+
+    @unittest.skipUnless(sys.platform == 'win32', 'Windows launcher contract')
+    def test_launcher_import_uses_validated_whitespace_settings_over_inherited_values(self):
+        self.settings.write_text('\n'.join(f' {k} = "{v}" ' for k, v in self.values.items()), encoding='utf-8')
+        command = '. $args[0]; $settings=Read-SmtpSettings $args[1]; if($settings.STARACT_SMTP_PASSWORD -ne "test-only-smtp-secret" -or $settings.STARACT_SMTP_USER -ne "disposable@smtp-brevo.com"){throw "Wrong imported settings"}; "Validated settings imported"'
+        result = subprocess.run(['pwsh', '-NoProfile', '-Command', '& { '+command+' }', str(SETTINGS), str(self.settings)], env={**os.environ,'STARACT_SMTP_PASSWORD':'stale-inherited-secret'}, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Validated settings imported', result.stdout)
+        self.assertNotIn('test-only-smtp-secret', result.stdout + result.stderr)
+
+    @unittest.skipUnless(sys.platform == 'win32', 'Windows launcher contract')
+    def test_launcher_import_rejects_missing_value_even_with_inherited_credentials(self):
+        self.values['STARACT_SMTP_PASSWORD']='';self.write_settings()
+        command = '. $args[0]; $ErrorActionPreference="Stop"; $null=Read-SmtpSettings $args[1]'
+        result = subprocess.run(['pwsh', '-NoProfile', '-Command', '& { '+command+' }', str(SETTINGS), str(self.settings)], env={**os.environ,'STARACT_SMTP_PASSWORD':'stale-inherited-secret'}, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('SMTP settings', result.stderr)
+        self.assertNotIn('stale-inherited-secret', result.stdout + result.stderr)
+
+    @unittest.skipUnless(sys.platform == 'win32', 'Windows launcher contract')
+    def test_startup_loopback_health_probe_bypasses_system_proxy(self):
+        class Health(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200);self.send_header('Content-Type','application/json');self.end_headers();self.wfile.write(b'{"status":"ok"}')
+            def log_message(self,*args):pass
+        class Proxy(Health):
+            def do_GET(self):self.send_response(503);self.end_headers()
+        servers=[ThreadingHTTPServer(('127.0.0.1',0),handler) for handler in [Health,Proxy]]
+        for server in servers:
+            threading.Thread(target=server.serve_forever,daemon=True).start()
+            self.addCleanup(server.server_close);self.addCleanup(server.shutdown)
+        # Execute the launcher's actual health command against controlled HTTP/proxy boundaries.
+        command='$ast=[System.Management.Automation.Language.Parser]::ParseFile($args[0],[ref]$null,[ref]$null); $probe=$ast.FindAll({param($n) $n -is [System.Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq "Invoke-RestMethod"},$true)[0]; $url=$args[1]; $ErrorActionPreference="Stop"; $response=& ([ScriptBlock]::Create($probe.Extent.Text)); if($response.status -ne "ok"){throw "Health failed"}; "Direct health passed"'
+        proxy=f'http://127.0.0.1:{servers[1].server_port}'
+        result=subprocess.run(['pwsh','-NoProfile','-Command','& { '+command+' }',str(START),f'http://127.0.0.1:{servers[0].server_port}/api/health'],env={**os.environ,'HTTP_PROXY':proxy,'HTTPS_PROXY':proxy,'NO_PROXY':'','ALL_PROXY':proxy},capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn('Direct health passed',result.stdout)
 
     @unittest.skipUnless(sys.platform == 'win32', 'Windows launcher contract')
     def test_startup_rejects_hosted_database_and_foreign_project(self):

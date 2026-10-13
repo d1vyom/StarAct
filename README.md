@@ -10,7 +10,7 @@ No seeded businesses. Registration creates pending profiles; imports remain owne
 
 ## Local development
 
-For the configured retained localhost preview, run `pwsh -NoProfile -File scripts/start-local.ps1` from the repository root (Docker, Node24, Python3.13 and a built frontend are required). The ignored .local/preview.json explicitly selects the existing local database/Auth project; the script never migrates or creates a database. Use -Restart only for its recorded owned processes. See [verification email setup](docs/EMAIL_SETUP.md) for the local test inbox and free external SMTP configuration.
+For the configured retained localhost preview with Brevo, run `pwsh -NoProfile -File scripts/start-local.ps1 -Restart -EnableSmtp` from the repository root (Docker, Node24, Python3.13 and a built frontend are required). The ignored .local/preview.json explicitly selects the existing local database/Auth project; the script never migrates or creates a database. Restart applies only to its recorded owned processes. See [verification email setup](docs/EMAIL_SETUP.md) for the local test inbox and free external SMTP configuration.
 
 Use Node 24 and Python 3.13. Copy both environment examples to ignored local files and select a development database/Auth project explicitly.
 

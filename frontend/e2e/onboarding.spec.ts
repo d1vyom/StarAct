@@ -27,7 +27,7 @@ test('mobile email registration and recovery reflow above a reduced keyboard vie
 test('controlled email-only account validates, reveals password and confirms registration', async ({ page }) => {
   await page.route('**/api/session*', r => r.fulfill({ json: { ...session, user: null } }));
   await page.route('**/auth/sign-in', r => r.fulfill({ status: 400, json: { detail: 'Check your email, password and confirmation.' } }));
-  await page.route('**/auth/sign-up', r => r.fulfill({ json: { ok: true, message: 'Check your email for the next step.' } }));
+  await page.route('**/auth/sign-up', r => r.fulfill({ json: { ok: true, emailDelivery: 'smtp' } }));
   await page.goto('/sign-in');
   await expect(page.getByRole('heading',{name:'Welcome back.'})).toBeVisible();
   await expect(page.getByRole('button', { name: /Google/i })).toHaveCount(0);

@@ -16,7 +16,8 @@ export async function provider(path:string,body?:unknown,method='POST'){
  }
  return response.status===204?null:response.json();
 }
-export async function cleanupAccounts(){
+export async function cleanupAccounts(context?:BrowserContext){
+ if(context)await context.close();
  for(const id of [...users]){
   try{await provider(`admin/users/${id}`,undefined,'DELETE');}
   catch(error){
