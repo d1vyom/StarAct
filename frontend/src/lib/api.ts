@@ -248,7 +248,7 @@ export const api = {
     const res = await browserMutation(`/auth/${action}`, body);
     const data = await res.json();
     if (!res.ok) throw new ApiError(res.status, data.detail || 'Account request failed');
-    return data as { ok?: boolean; next?: string; message?: string };
+    return data as { ok?: boolean; next?: string; message?: string; emailDelivery?:'local'|'smtp'|'unknown'; localInboxUrl?:string };
   },
   adminSession: async () => {
     const res = await sessionFetch('/api/admin/session');

@@ -1,0 +1,33 @@
+import {test,expect} from './fixtures';
+
+for(const mode of ['local','smtp'] as const){
+  test(`${mode} signup explains the real email destination and offers confirmation resend`,async({page})=>{
+    await page.route('**/api/session*',r=>r.fulfill({json:{user:null,configured:true,csrfToken:'a'.repeat(64)}}));
+    await page.route('**/auth/sign-up',r=>r.fulfill({json:{ok:true,emailDelivery:mode,...(mode==='local'?{localInboxUrl:'http://127.0.0.1:54324'}:{})}}));
+    await page.route('**/auth/resend-confirmation',r=>r.fulfill({json:{ok:true,emailDelivery:mode,...(mode==='local'?{localInboxUrl:'http://127.0.0.1:54324'}:{})}}));
+    await page.goto('/register');
+    await page.getByLabel('Email address').fill('test@example.test');await page.getByLabel(/^Password/).fill('Isolated-Password-9');
+    await page.getByRole('button',{name:'Create account',exact:true}).click();
+    if(mode==='local'){
+      await expect(page.getByText(/not sent to your personal inbox/)).toBeVisible();
+      await expect(page.getByRole('link',{name:'Open local email inbox',exact:true})).toHaveAttribute('href','http://127.0.0.1:54324');
+    }else{
+      await expect(page.getByText(/spam or junk folder/)).toBeVisible();
+      await expect(page.getByRole('link',{name:'Open local email inbox',exact:true})).toHaveCount(0);
+    }
+    await page.getByRole('button',{name:'Resend confirmation email',exact:true}).click();
+    await expect(page.getByText(/If your account is awaiting confirmation/)).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  });
+}
+
+test('failed confirmation resend does not claim a new link was sent',async({page})=>{
+  await page.route('**/api/session*',r=>r.fulfill({json:{user:null,configured:true,csrfToken:'a'.repeat(64)}}));
+  await page.route('**/auth/sign-up',r=>r.fulfill({json:{ok:true,emailDelivery:'smtp'}}));
+  await page.route('**/auth/resend-confirmation',r=>r.fulfill({status:429,json:{detail:'Too many account requests. Wait a minute and try again.'}}));
+  await page.goto('/register');await page.getByLabel('Email address').fill('test@example.test');await page.getByLabel(/^Password/).fill('Isolated-Password-9');
+  await page.getByRole('button',{name:'Create account',exact:true}).click();await page.getByRole('button',{name:'Resend confirmation email',exact:true}).click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('Wait a minute');
+  await expect(page.getByText(/If your account is awaiting confirmation/)).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Resend confirmation email',exact:true})).toBeEnabled();
+});

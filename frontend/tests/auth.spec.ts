@@ -15,7 +15,7 @@ function actionRequest(body: Record<string, unknown> = { email: user.email, pass
 }
 test.afterEach(() => { global.fetch = realFetch; });
 
-test.beforeEach(() => { process.env.APP_ORIGIN = 'https://staract.test'; });
+test.beforeEach(() => { process.env.APP_ORIGIN = 'https://staract.test'; process.env.AUTH_EMAIL_DELIVERY=''; });
 
 test('unsafe return destinations cannot leave the app', () => {
   for (const path of ['//evil.test', '/\\evil.test', 'https://evil.test', '/%2f%2fevil.test', '/%5cevil.test', '/%252f%252fevil.test', '/\nevil.test']) {
@@ -115,4 +115,44 @@ test('local sign-out clears chunked session cookies after provider revocation', 
   expect(response.status).toBe(200); expect(revoked).toBe(true);
   expect(response.cookies.getAll().filter(item => item.name.startsWith('staract-auth')).every(item => item.maxAge === 0)).toBe(true);
   expect(await response.json()).toEqual({ user: null });
+});
+
+test('confirmation feedback exposes the test inbox only for explicitly local app and provider',async()=>{
+  for(const [origin,provider,mode,expected] of [
+    ['http://localhost:3000','http://127.0.0.1:54321','local','local'],
+    ['http://localhost:3000','http://127.0.0.1:54321','smtp','smtp'],
+    ['https://staract.test','http://127.0.0.1:54321','local','unknown'],
+    ['http://localhost:3000','https://project.test','local','unknown'],
+  ]){
+    process.env.APP_ORIGIN=origin;process.env.SUPABASE_URL=provider;process.env.AUTH_EMAIL_DELIVERY=mode;process.env.SUPABASE_PUBLISHABLE_KEY='public-test-key';
+    global.fetch=async()=>Response.json({user,session:null});
+    const request=new NextRequest(`${origin}/auth/sign-up`,{method:'POST',headers:{origin,'content-type':'application/json',cookie:`staract-csrf=${csrf}`,'x-csrf-token':csrf},body:JSON.stringify({email:user.email,password:'isolated-password'})});
+    const response=await authAction(request,{params:Promise.resolve({action:'sign-up'})});
+    expect(response.status).toBe(200);
+    const body=await response.json();expect(body.emailDelivery).toBe(expected);
+    if(expected==='local')expect(body.localInboxUrl).toBe('http://127.0.0.1:54324');
+    else expect(body).not.toHaveProperty('localInboxUrl');
+  }
+});
+
+test('confirmation resend creates PKCE cookies without revealing provider credentials or account existence',async()=>{
+  process.env.SUPABASE_URL='https://project.test';process.env.SUPABASE_PUBLISHABLE_KEY='public-test-key';
+  let payload:Record<string,unknown>={};
+  global.fetch=async(input,init)=>{expect(String(input)).toContain('/auth/v1/resend?redirect_to=');payload=JSON.parse(String(init?.body));return Response.json({});};
+  const response=await authAction(actionRequest({email:user.email,next:'/register'}),{params:Promise.resolve({action:'resend-confirmation'})});
+  expect(response.status).toBe(200);expect(payload).toMatchObject({email:user.email,type:'signup',code_challenge:expect.any(String),code_challenge_method:'s256'});
+  expect(response.cookies.getAll().some(c=>c.name.includes('code-verifier')&&c.httpOnly&&c.secure)).toBe(true);
+  expect(response.headers.get('cache-control')).toBe('private, no-store');
+  const body=await response.json();expect(body).not.toHaveProperty('user');expect(JSON.stringify(body)).not.toMatch(/access_token|refresh_token|code_challenge|code-verifier/);
+  const invalid=await authAction(actionRequest({email:'invalid'}),{params:Promise.resolve({action:'resend-confirmation'})});expect(invalid.status).toBe(422);
+  global.fetch=async()=>{throw new Error('Foreign request must not reach provider');};
+  const foreign=new NextRequest('https://staract.test/auth/resend-confirmation',{method:'POST',headers:{origin:'https://evil.test'},body:'{}'});
+  expect((await authAction(foreign,{params:Promise.resolve({action:'resend-confirmation'})})).status).toBe(403);
+});
+
+test('confirmation resend rate limits stay failures with a useful retry message',async()=>{
+  process.env.SUPABASE_URL='https://project.test';process.env.SUPABASE_PUBLISHABLE_KEY='public-test-key';
+  global.fetch=async()=>Response.json({message:'private provider quota detail'},{status:429});
+  const response=await authAction(actionRequest({email:user.email}),{params:Promise.resolve({action:'resend-confirmation'})});
+  expect(response.status).toBe(429);const body=await response.json();expect(body.detail).toMatch(/wait|try again later/i);expect(body.detail).not.toContain('private provider');
 });
