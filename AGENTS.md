@@ -18,6 +18,7 @@ Next.js 16 / React 19 / Tailwind 3; FastAPI / Pydantic / SQLModel; Supabase Post
 - Alembic is the only schema path. Startup never creates tables. Explicit migration/test targets only; never run tests/purge/migrations against hosted data without target review and backup.
 - Retain psycopg prepare_threshold=None for transaction pooling. Do not expose service-role/signing secrets or browser bearer storage.
 - No Vercel deployment without explicit permission. Both Git deployment guards remain false. Commit/push authorized task changes on codex/staract-network-rebuild; main is untouched.
+- Current user decision (2026-10-14): keep the entire platform local until a production backend budget is available. No public preview, hosting provisioning, billing change or hosted Supabase activation/migration for the marketplace/photo update.
 - Preserve unrelated user changes/artifacts. Never kill processes merely because they hold familiar ports.
 
 ## Commands and layout

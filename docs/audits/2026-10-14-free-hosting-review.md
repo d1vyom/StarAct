@@ -1,6 +1,7 @@
 # Free hosting review — 14 October 2026
 
-Status: research complete; deployment architecture is proposed, not approved or provisioned.
+Status: research complete. The user chose to keep everything local until a production
+backend budget is available. No hosting provider is selected or provisioned.
 
 ## Request and current constraints
 
@@ -48,7 +49,16 @@ StarAct's existing branding through that supported setting if Netlify is selecte
 - [Oracle free-tier signup and limitations](https://www.oracle.com/cloud/free/faq/)
 - [Current Oracle Always Free resource limits and reclamation policy](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
 
-## Recommendation and unresolved decision
+## User decision and future options
+
+On 14 October 2026, the user selected: "Keep everything local until a production
+backend budget is available." This supersedes the earlier request to deploy now.
+Continue marketplace/photo development and verification on localhost. Do not
+create a public preview, restore or migrate hosted Supabase, provision hosting,
+enable billing, or change either Vercel Git deployment guard for this work.
+
+The following alternatives are retained as research for a future deployment
+decision; they are not the current execution plan.
 
 Use Netlify Free as the frontend candidate. Keep Supabase Postgres/Auth and add a
 private Supabase Storage bucket for owner-uploaded photos. For a strictly free
@@ -62,9 +72,8 @@ or a billing-enabled free-allowance service separately. Cloud Run is an alternat
 to evaluate, not a commitment to a zero bill. No provider with reliable, unlimited
 free production hosting was verified in this review.
 
-The user must resolve whether the initial deployment may be a free preview or
-whether production deployment should wait for a suitable backend budget. The
-marketplace/photo work can be specified and verified locally in either case.
+Production deployment is deferred. Marketplace/photo work will be specified and
+verified locally, using local PostgreSQL and local Supabase Auth/Storage.
 
 ## Proposed marketplace and photo scope
 
