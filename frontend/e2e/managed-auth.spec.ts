@@ -11,8 +11,15 @@ test('real confirmed signup, PKCE replay, recovery and sign-out',async({page,con
  await expect(page.getByText(/Confirm your email using the link/)).toBeVisible();
  const list=await provider('admin/users',undefined,'GET');const user=list.users.find((u:{email:string})=>u.email===email);expect(Boolean(user)).toBe(true);users.push(user.id);
  expect((await mutation(page,'/auth/sign-in',{email,password})).status).toBe(400);expect((await read(page,'/api/session')).data.user).toBeNull();
+ const firstLink=await mailLink(email);
+ await expect(page.getByRole('link',{name:'Open local email inbox',exact:true})).toBeVisible();
+ // Only the disposable provider uses a one-second email cooldown.
+ await new Promise(resolve=>setTimeout(resolve,1100));
+ await page.getByRole('button',{name:'Resend confirmation email',exact:true}).click();
+ await expect(page.getByText(/If your account is awaiting confirmation/)).toBeVisible();
+ let latestLink='';await expect.poll(async()=>{latestLink=await mailLink(email);return latestLink!==firstLink;}).toBe(true);
  let callback='';page.on('request',r=>{if(new URL(r.url()).pathname==='/auth/callback'&&new URL(r.url()).searchParams.has('code'))callback=r.url();});
- await page.goto(await mailLink(email));await expect(page).toHaveURL(/\/workspace/);await noBrowserSecrets(context,page);
+ await page.goto(latestLink);await expect(page).toHaveURL(/\/workspace/);await noBrowserSecrets(context,page);
  expect(Boolean(callback)).toBe(true);const replay=await context.request.get(callback,{maxRedirects:0});expect(replay.status()).toBe(400);
  const foreign=await context.browser()!.newContext();try{expect((await foreign.request.get(callback,{maxRedirects:0})).status()).toBe(400);}finally{await foreign.close();}
  expect((await mutation(page,'/auth/sign-out')).status).toBe(200);

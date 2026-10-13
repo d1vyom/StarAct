@@ -31,3 +31,16 @@ test('failed confirmation resend does not claim a new link was sent',async({page
   await expect(page.getByText(/If your account is awaiting confirmation/)).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Resend confirmation email',exact:true})).toBeEnabled();
 });
+
+test('an existing unconfirmed account can request another link from failed login',async({page})=>{
+  await page.route('**/api/session*',r=>r.fulfill({json:{user:null,configured:true,csrfToken:'a'.repeat(64)}}));
+  await page.route('**/auth/sign-in',r=>r.fulfill({status:400,json:{detail:'Sign-in failed. Check your email, password and confirmation, then retry.'}}));
+  await page.route('**/auth/resend-confirmation',r=>r.fulfill({json:{ok:true,emailDelivery:'local',localInboxUrl:'http://127.0.0.1:54324'}}));
+  await page.goto('/sign-in');await page.getByLabel('Email address').fill('pending@example.test');await page.getByLabel(/^Password/).fill('Isolated-Password-9');
+  await page.getByRole('button',{name:'Log in',exact:true}).click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('confirmation');
+  await page.getByRole('button',{name:'Resend confirmation email',exact:true}).click();
+  await expect(page.getByRole('link',{name:'Open local email inbox',exact:true})).toBeVisible();
+  await expect(page.getByText(/If your account is awaiting confirmation/)).toBeVisible();
+  await expect(page).toHaveURL(/sign-in/);
+});

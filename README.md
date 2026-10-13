@@ -10,6 +10,8 @@ No seeded businesses. Registration creates pending profiles; imports remain owne
 
 ## Local development
 
+For the configured retained localhost preview, run `pwsh -NoProfile -File scripts/start-local.ps1` from the repository root (Docker, Node24, Python3.13 and a built frontend are required). The ignored .local/preview.json explicitly selects the existing local database/Auth project; the script never migrates or creates a database. Use -Restart only for its recorded owned processes. See [verification email setup](docs/EMAIL_SETUP.md) for the local test inbox and free external SMTP configuration.
+
 Use Node 24 and Python 3.13. Copy both environment examples to ignored local files and select a development database/Auth project explicitly.
 
 ```powershell
@@ -58,6 +60,8 @@ npm run test:e2e:local
 Browser tests own temporary SQLite, random credentials, marked loopback services on 13000/18000 and private temporary artifacts. Controlled UI fixtures do not prove provider integration. Real Auth tests require an isolated loopback provider and disable credential-bearing screenshots/traces.
 
 For the real account and three-account trade rehearsal, start Docker and export `E2E_POSTGRES_URL` selecting only a disposable loopback PostgreSQL `staract_test` control database, then run `npm run test:auth:local`. The pinned Supabase CLI creates a temporary local Auth project with ES256 signing, confirmed email, Mailpit and short test tokens. The runner creates/migrates a separate UUID database and removes it only after verifying its ownership marker. It stops its own Auth project on exit. To reuse an existing dedicated test provider, set `STARACT_AUTH_PROJECT` to its local directory; it must have ES256 signing, 60-second JWTs, confirmed email, Mailpit and the 13000 callback allowlist. Reused containers remain running. Local SMTP quotas are deliberately raised for tests and are not public service capacity. Do not point this command at hosted data.
+
+Fresh Auth rehearsals also use a one-second email cooldown for confirmation resend. The normal retained preview keeps its one-minute provider cooldown. Run `python -m unittest scripts.test_local_smtp` from the repository root for offline SMTP/startup configuration checks; Windows-only startup cases skip on other operating systems.
 
 `node scripts/screenshots.cjs` captures the fixed charcoal localhost preview at desktop, tablet and mobile sizes to a temporary directory outside Git. Override `SCREENSHOT_BASE_URL` only for another loopback preview.
 

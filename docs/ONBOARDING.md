@@ -10,6 +10,8 @@ The single charcoal account screen uses labelled email/password fields, a passwo
 
 The default sender only supports team recipients; public email registration needs custom SMTP with verified quota/deliverability. [Official guide](https://supabase.com/docs/guides/auth/auth-smtp). README records current free-tier limits.
 
+Local delivery is explicitly identified in account feedback and opens the Mailpit test inbox; personal inboxes receive nothing in that mode. Confirmation resend uses the same guarded PKCE flow and remains retryable on failure. For free external SMTP setup and exact credential fields, follow [email setup](EMAIL_SETUP.md). A failed login also offers confirmation resend without exposing whether an account exists.
+
 ## Profiles and field visits
 
 All categories in Meerut are accepted. Businesses and vehicles start pending, including buyers; team verification with a reason enables commerce. Ownership uses account UUIDs, never contact matching. Public contact requires consent; precise coordinates, addresses and GST stay private. Transferring a business profile revokes the former owner's private post access; it does not silently reassign the original author's historical private posts. Those posts remain preserved for separately reviewed reconciliation.

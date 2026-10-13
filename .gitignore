@@ -20,3 +20,4 @@ dist/
 
 # Tool-local agent state (never commit)
 .freebuff/
+.local/

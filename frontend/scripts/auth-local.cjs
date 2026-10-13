@@ -34,6 +34,7 @@ async function main(){
     .replace(/^additional_redirect_urls = .*$/m,'additional_redirect_urls = ["http://127.0.0.1:13000/auth/callback**"]')
     .replace(/^jwt_expiry = .*$/m,'jwt_expiry = 60').replace(/^# signing_keys_path = .*$/m,'signing_keys_path = "./signing_keys.json"')
     .replace(/(\[auth.email\][\s\S]*?enable_confirmations = )false/,'$1true')
+    .replace(/(\[auth.email\][\s\S]*?max_frequency = )"[^"]*"/,'$1"1s"')
     .replace(/^email_sent = .*$/m,'email_sent = 1000').replace(/^token_refresh = .*$/m,'token_refresh = 10000').replace(/^sign_in_sign_ups = .*$/m,'sign_in_sign_ups = 1000');
    writeFileSync(file,config);writeFileSync(path.join(project,'supabase','signing_keys.json'),'[]',{mode:0o600});cli(['gen','signing-key','--algorithm','ES256','--append','--yes']);
    owned=true;cli(['start','-x','realtime,storage-api,imgproxy,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor']);

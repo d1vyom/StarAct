@@ -34,6 +34,7 @@ jobs:
           cache-dependency-path: backend/requirements*.txt
       - run: pip install -r backend/requirements-dev.txt
       - run: python -m compileall -q backend/app
+      - run: python -m unittest scripts.test_local_smtp
       - run: python -m pytest tests -q
         working-directory: backend
 
