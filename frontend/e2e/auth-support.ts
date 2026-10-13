@@ -9,10 +9,25 @@ if(!AUTH || !KEY || !ADMIN || !['127.0.0.1','localhost'].includes(new URL(AUTH).
 export const users:string[]=[];
 export async function provider(path:string,body?:unknown,method='POST'){
  const response=await fetch(`${AUTH}/auth/v1/${path}`,{method,headers:{apikey:ADMIN,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
- if(!response.ok)throw new Error(`Local Auth administration failed (${response.status})`);
+ if(!response.ok){
+  const data=await response.json().catch(()=>({}));
+  const code=typeof data.code==='string'&&/^[a-z_]{2,60}$/.test(data.code)?data.code:'unknown';
+  throw Object.assign(new Error(`Local Auth administration failed (${response.status}; ${code})`),{status:response.status});
+ }
  return response.status===204?null:response.json();
 }
-export async function cleanupAccounts(){for(const id of users.splice(0))await provider(`admin/users/${id}`,undefined,'DELETE');}
+export async function cleanupAccounts(){
+ for(const id of [...users]){
+  try{await provider(`admin/users/${id}`,undefined,'DELETE');}
+  catch(error){
+   const status=(error as {status?:number}).status;
+   if(!status||status<500||status>599)throw error;
+   await new Promise(resolve=>setTimeout(resolve,250));
+   await provider(`admin/users/${id}`,undefined,'DELETE');
+  }
+  users.splice(users.indexOf(id),1);
+ }
+}
 export async function account(){
  const email=`staract-${randomUUID()}@example.test`;const password=`Local-${randomUUID()}-9a!`;
  const user=await provider('admin/users',{email,password,email_confirm:true});users.push(user.id);return {email,password,id:user.id};
