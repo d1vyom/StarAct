@@ -11,3 +11,7 @@ Prepare Brevo Free SMTP (300 daily sends, verified2026-10-13 from official prici
 Persist the reviewed local runtime configuration and offer a repeatable Windows start command with explicit local database/provider validation, no migrations, no arbitrary process termination and no secret output. Restore the retained database/provider; preserve old environment configuration in private backups.
 
 Acceptance: failing regressions for local/SMTP/hosted inbox hints, guarded resend/PKCE/rate-limit behavior, readable responsive feedback and safe runtime/SMTP configuration. Full unit/UI/build checks; actual local signup, resend, confirmation, login, recovery and private trade rehearsal. No credential-bearing captures. Record current CI and external delivery gate honestly.
+
+Real-inbox rehearsal: the user received confirmation, opened it in a different browser and then encountered invalid credentials. Preserve PKCE and generic account-error privacy. Explain the same-browser requirement on initial signup and place password recovery beside the failed-login feedback before confirmation resend, preserving the entered email. No personal password/account change is performed by the agent.
+
+Invalid browser email callbacks return to the existing sign-in screen with a fixed generic explanation and recovery actions, rather than displaying raw JSON. Non-HTML clients keep the existing400 error response; no invalid callback creates a session or carries provider details, authorization codes or unsafe destinations into the recovery URL.

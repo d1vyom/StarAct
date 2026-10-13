@@ -13,5 +13,13 @@ export async function GET(request: NextRequest) {
     if (error) throw new HttpError(400, 'This link expired or was already used. Return to sign-in and request another.');
     const next = safeReturnPath(request.nextUrl.searchParams.get('next'));
     return privateResponse(NextResponse.redirect(new URL(next, appOrigin()), 303), cookies);
-  } catch (error) { return errorResponse(error, cookies); }
+  } catch (error) {
+    const failure = errorResponse(error, cookies);
+    if (failure.status === 400 && request.headers.get('accept')?.includes('text/html')) {
+      try {
+        return privateResponse(NextResponse.redirect(new URL('/sign-in?link=invalid', appOrigin()), 303), cookies);
+      } catch { return failure; }
+    }
+    return failure;
+  }
 }

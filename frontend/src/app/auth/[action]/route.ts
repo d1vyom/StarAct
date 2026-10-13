@@ -43,7 +43,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ac
     if (result.error) {
       const status = result.error.status === 429 ? 429 : result.error.status && result.error.status < 500 ? 400 : 503;
       if(status===429)throw new HttpError(429,'Too many account requests. Wait a minute and try again.');
-      throw new HttpError(status, action === 'sign-in' ? 'Sign-in failed. Check your email, password and confirmation, then retry.' : 'Request could not be completed. Check your details and retry.');
+      throw new HttpError(status, action === 'sign-in' ? 'Sign-in failed. Check your email and password, or reset your password. If your email is unconfirmed, request a confirmation link.' : 'Request could not be completed. Check your details and retry.');
     }
     // Do not serialize Supabase data: it contains access and refresh credentials.
     const delivery=['sign-up','reset-request','resend-confirmation'].includes(action)?emailDelivery():{};

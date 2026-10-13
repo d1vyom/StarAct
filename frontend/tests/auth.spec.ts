@@ -86,6 +86,16 @@ test('callback without a valid PKCE verifier cannot create a session', async () 
   expect(response.headers.get('location')).toBeNull();
 });
 
+test('invalid browser callbacks return to account recovery without exposing the authorization code',async()=>{
+  process.env.SUPABASE_URL='https://project.test';process.env.SUPABASE_PUBLISHABLE_KEY='public-test-key';
+  global.fetch=async()=>Response.json({message:'invalid verifier',error_code:'bad_code_verifier'},{status:400});
+  const response=await callback(new NextRequest('https://staract.test/auth/callback?code=private-test-code&next=//evil.test',{headers:{accept:'text/html'}}));
+  expect(response.status).toBe(303);expect(response.headers.get('location')).toBe('https://staract.test/sign-in?link=invalid');
+  expect(response.headers.get('cache-control')).toBe('private, no-store');
+  expect(await response.text()).not.toContain('private-test-code');
+  expect(response.cookies.getAll().filter(c=>/^staract-auth(?:\.\d+)?$/.test(c.name))).toEqual([]);
+});
+
 test('CSRF bootstrap works independently of identity provider availability', async () => {
   global.fetch = async () => { throw new Error('Provider must not be called'); };
   const response = await sessionHandler(new NextRequest('https://staract.test/api/session?csrf=1'));

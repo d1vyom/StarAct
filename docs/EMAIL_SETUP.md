@@ -38,7 +38,7 @@ The script validates credentials before stopping its own previously recorded pro
 
 Without SMTP configured, start with `pwsh -NoProfile -File scripts/start-local.ps1`; verification goes to the local inbox. Once SMTP is enabled, continue using -EnableSmtp so the provider can load its private credentials.
 
-Register using an inbox you control, wait for the message and check Spam/Junk. Use **Resend confirmation email** if needed, respecting the one-minute normal provider cooldown. Open the latest link in the same browser that requested it; PKCE binds the flow to that browser. Verify confirmed login, password recovery and logout. Provider acceptance alone does not prove inbox receipt; record real receipt and callback completion before calling external delivery ready.
+Register using an inbox you control, wait for the message and check Spam/Junk. Use **Resend confirmation email** if needed, respecting the one-minute normal provider cooldown. Open the latest link in the same browser that requested it; PKCE binds the flow to that browser. Verify confirmed login, password recovery and logout. Provider acceptance alone does not prove inbox receipt; record real receipt and callback completion before calling external delivery ready. If you opened a confirmation link in another browser, the address may already be confirmed even though automatic sign-in failed. Try ordinary email/password login first. Links are single-use; repeatedly opening an old link can return an incomplete or expired-link error. If your account remains unconfirmed, request the latest link and open it in the same browser/profile that requested it. Use password recovery if you cannot log in with the registered password.
 
 ## Hosted release
 

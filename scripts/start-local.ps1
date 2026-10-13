@@ -30,7 +30,7 @@ if($Restart -and (Test-Path -LiteralPath $stateFile)){
   foreach($entry in @($state.api,$state.web)){
     $process=Get-CimInstance Win32_Process -Filter "ProcessId=$($entry.pid)"
     if($process){
-      if($process.CommandLine -notlike "*$repo*" -or $process.CreationDate.ToUniversalTime().ToString('o') -ne $entry.created){throw 'Refusing to stop a process whose ownership changed'}
+      if($process.CommandLine -notlike "*$repo*" -or $process.CreationDate.ToUniversalTime().ToString('o') -ne ([datetime]$entry.created).ToUniversalTime().ToString('o')){throw 'Refusing to stop a process whose ownership changed'}
       $targets+=$process.ProcessId
     }
   }
@@ -83,7 +83,7 @@ try{
   $web=Start-Process -FilePath $node -ArgumentList @(('"'+(Join-Path $repo 'frontend/node_modules/next/dist/bin/next')+'"'),'start','--hostname','127.0.0.1','--port','3000') -WorkingDirectory (Join-Path $repo 'frontend') -RedirectStandardOutput (Join-Path $local 'web.log') -RedirectStandardError (Join-Path $local 'web-error.log') -WindowStyle Hidden -PassThru
   foreach($url in @('http://127.0.0.1:8000/api/health','http://localhost:3000/api/health')){
     $ready=$false
-    for($attempt=0;$attempt -lt 40;$attempt++){try{if((Invoke-RestMethod $url -NoProxy -TimeoutSec 2).status -eq 'ok'){$ready=$true;break}}catch{};Start-Sleep -Milliseconds 500}
+    for($attempt=0;$attempt -lt 12;$attempt++){try{if((Invoke-RestMethod $url -NoProxy -TimeoutSec 5).status -eq 'ok'){$ready=$true;break}}catch{};Start-Sleep -Milliseconds 500}
     if(-not $ready){throw 'Owned local service did not become healthy; build the frontend and inspect private logs'}
   }
   @{api=@{pid=$api.Id;created=(Get-CimInstance Win32_Process -Filter "ProcessId=$($api.Id)").CreationDate.ToUniversalTime().ToString('o')};web=@{pid=$web.Id;created=(Get-CimInstance Win32_Process -Filter "ProcessId=$($web.Id)").CreationDate.ToUniversalTime().ToString('o')}}|ConvertTo-Json -Depth 3|Set-Content -LiteralPath $stateFile -Encoding utf8

@@ -6,6 +6,7 @@ import subprocess
 import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import threading
+import time
 import sys
 import tempfile
 import tomllib
@@ -98,8 +99,16 @@ class SMTPConfigurationTests(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform == 'win32', 'Windows launcher contract')
     def test_startup_loopback_health_probe_bypasses_system_proxy(self):
+        self.check_health_probe(0)
+
+    @unittest.skipUnless(sys.platform == 'win32', 'Windows launcher contract')
+    def test_startup_health_probe_allows_brief_service_initialization_delay(self):
+        self.check_health_probe(2.2)
+
+    def check_health_probe(self,delay):
         class Health(BaseHTTPRequestHandler):
             def do_GET(self):
+                time.sleep(delay)
                 self.send_response(200);self.send_header('Content-Type','application/json');self.end_headers();self.wfile.write(b'{"status":"ok"}')
             def log_message(self,*args):pass
         class Proxy(Health):
@@ -114,6 +123,15 @@ class SMTPConfigurationTests(unittest.TestCase):
         result=subprocess.run(['pwsh','-NoProfile','-Command','& { '+command+' }',str(START),f'http://127.0.0.1:{servers[0].server_port}/api/health'],env={**os.environ,'HTTP_PROXY':proxy,'HTTPS_PROXY':proxy,'NO_PROXY':'','ALL_PROXY':proxy},capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertIn('Direct health passed',result.stdout)
+
+    @unittest.skipUnless(sys.platform == 'win32', 'Windows launcher contract')
+    def test_restart_ownership_accepts_json_datetime_but_rejects_changed_process(self):
+        # Execute the real ownership predicate; no process is stopped or local state overwritten.
+        command='$ast=[System.Management.Automation.Language.Parser]::ParseFile($args[0],[ref]$null,[ref]$null); $guard=$ast.FindAll({param($n) $n -is [System.Management.Automation.Language.IfStatementAst] -and $n.Clauses[0].Item1.Extent.Text -like "*$process.CommandLine*"},$true) | Where-Object {$_.Clauses[0].Item1.Extent.Text.Contains("$"+"process.CommandLine")}; $predicate=$guard[0].Clauses[0].Item1.Extent.Text; $repo="test-repo"; $process=[pscustomobject]@{CommandLine="node test-repo frontend next start";CreationDate=[datetime]"2026-10-13T16:11:43.6227950Z"}; $entry=\'{"created":"2026-10-13T16:11:43.6227950Z"}\'|ConvertFrom-Json; if($args[1] -eq "foreign"){$process.CommandLine="node unrelated-repo"}; if($args[1] -eq "reused"){$process.CreationDate=$process.CreationDate.AddSeconds(1)}; if(& ([ScriptBlock]::Create($predicate))){"rejected"}else{"accepted"}'
+        for kind,expected in [('owned','accepted'),('foreign','rejected'),('reused','rejected')]:
+            result=subprocess.run(['pwsh','-NoProfile','-Command','& { '+command+' }',str(START),kind],capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(result.stdout.strip(),expected)
 
     @unittest.skipUnless(sys.platform == 'win32', 'Windows launcher contract')
     def test_startup_rejects_hosted_database_and_foreign_project(self):
