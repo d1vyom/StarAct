@@ -1,6 +1,6 @@
 # Marketplace layout and owner photos
 
-Date: 14 October 2026. Status: proposed specification awaiting user review.
+Date: 14 October 2026. Status: approved by the user on 14 October 2026.
 
 ## Intent and boundaries
 
