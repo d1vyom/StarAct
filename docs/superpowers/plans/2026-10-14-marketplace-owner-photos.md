@@ -139,7 +139,7 @@ refactor, and records actual commands/results in the ignored execution ledger.
 
 **Interfaces:** `PostPhoto({photo: PhotoDescriptor | null, title: string, className?: string})` handles lazy cover rendering/neutral placeholder/image failure. `marketplaceQuery(search: URLSearchParams) -> {kind: 'supply'|'demand'|'all'; apiQuery: string}` selects Supply by default and removes kind=all from API requests. `marketplaceTab(search, kind) -> string` preserves q/category/locality and resets page.
 
-- [ ] Write filter unit assertions: empty URL => Supply, explicit demand/all honored, all removed only from API query, tab switch resets page while keeping filters. Add browser assertions for heading "Find your next business connection.", Post a requirement CTA, Search listings label, kind navigation/Back/Forward, pagination, real card metadata and no-photo/broken-image states. Run focused unit/UI tests and verify intended red failures.
+- [x] Write filter unit assertions: empty URL => Supply, explicit demand/all honored, all removed only from API query, tab switch resets page while keeping filters. Add browser assertions for heading "Find your next business connection.", Post a requirement CTA, Search listings label, kind navigation/Back/Forward, pagination, real card metadata and no-photo/broken-image states. Run focused unit/UI tests and verify intended red failures.
 
   Assertions for `marketplace defaults and all-kind translation`:
   ```typescript
@@ -149,9 +149,9 @@ refactor, and records actual commands/results in the ignored execution ledger.
   expect(new URLSearchParams(all.apiQuery).has('kind')).toBe(false);
   expect(new URLSearchParams(all.apiQuery).get('q')).toBe('boxes');
   ```
-- [ ] Implement the reference composition with existing tokens/primitives: compact mobile introduction, wider desktop hero, row/stacked search/category/locality controls, kind navigation, 3/2/1 grid and delivery callout linking to existing routes. Keep All posts as an explicit link; use aria-current for navigation links rather than incomplete ARIA tab widgets.
-- [ ] Render the controlled same-origin descriptor with a plain img and a localized documented lint exception if necessary; no optimizer/shared cache for private images. Use stable 16:9 cover space, meaningful alt and failed-image fallback. Show actual verified state, business/locality, quantity/unit and indicative price (including zero) or Price on request. Keep owner workspace state/visibility copy and existing detail/inquiry behavior.
-- [ ] Run `npm run test:unit -- tests/marketplace-filters.spec.ts`, `npm run test:e2e:local -- marketplace.spec.ts design.spec.ts`, typecheck and lint. Check 320/390/768/1440 widths, readable long titles, keyboard focus, no overflow, fixed dock clearance and reduced motion. Keep screenshots ignored; compare composition to the supplied reference. Commit/push.
+- [x] Implement the reference composition with existing tokens/primitives: compact mobile introduction, wider desktop hero, row/stacked search/category/locality controls, kind navigation, 3/2/1 grid and delivery callout linking to existing routes. Keep All posts as an explicit link; use aria-current for navigation links rather than incomplete ARIA tab widgets.
+- [x] Render the controlled same-origin descriptor with a plain img and a localized documented lint exception if necessary; no optimizer/shared cache for private images. Use stable 16:9 cover space, meaningful alt and failed-image fallback. Show actual verified state, business/locality, quantity/unit and indicative price (including zero) or Price on request. Keep owner workspace state/visibility copy and existing detail/inquiry behavior.
+- [x] Run `npm run test:unit -- tests/marketplace-filters.spec.ts`, `npm run test:e2e:local -- marketplace.spec.ts design.spec.ts`, typecheck and lint. Check 320/390/768/1440 widths, readable long titles, keyboard focus, no overflow, fixed dock clearance and reduced motion. Keep screenshots ignored; compare composition to the supplied reference. Commit/push.
 
 ### Task 6: Owner selection, preview and recoverable save flow
 
