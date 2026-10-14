@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     e2e_run_id: str = ""
     supabase_url: str = ""
     supabase_publishable_key: str = ""
+    supabase_storage_key: str = ""
     supabase_jwt_audience: str = "authenticated"
     supabase_jwt_algorithms: tuple[str, ...] = ("ES256", "RS256")
     supabase_allow_legacy_hs256: bool = False

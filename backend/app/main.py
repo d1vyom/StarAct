@@ -5,6 +5,7 @@ CORS, lifespan, and router registration. Alembic owns schema changes.
 """
 
 from contextlib import asynccontextmanager
+import asyncio
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,9 +20,19 @@ async def lifespan(app: FastAPI):
     from app.core.db import _get_engine
     from sqlmodel import Session
     from sqlalchemy import inspect
-    if inspect(_get_engine()).has_table("importjob"):
+    inspector = inspect(_get_engine())
+    if inspector.has_table("importjob"):
         with Session(_get_engine()) as session: recover_imports(session)
-    yield
+    cleanup = None
+    if settings.supabase_storage_key and inspector.has_table('postphotoasset'):
+        from app.services.post_photos import cleanup_photos
+        # One provider call at most; readiness never waits on Storage HTTP.
+        cleanup = asyncio.create_task(asyncio.to_thread(cleanup_photos, 1))
+    try:
+        yield
+    finally:
+        if cleanup:
+            await cleanup
 
 
 app = FastAPI(
