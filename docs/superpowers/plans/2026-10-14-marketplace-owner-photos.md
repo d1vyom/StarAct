@@ -159,7 +159,7 @@ refactor, and records actual commands/results in the ignored execution ledger.
 
 **Interfaces:** `PostPhotoField({file, onFileChange, photo, busy, onRemove})` uses native file input and local object-URL preview with cleanup on change/unmount. PostForm owns selected file, saved MarketplacePost and distinct save/upload/removal progress; successful full save navigates to the existing detail route.
 
-- [ ] Write browser cases: select valid photo/preview, reject obvious unsupported/oversize inputs with server validation still authoritative, successful save/upload, replacement/removal, and busy-state accessibility. On photo failure assert createPost called once; retry uses the saved ID/current photo version. On ambiguous create/network failure assert no automatic replay and useful guidance to check workspace.
+- [x] Write browser cases: select valid photo/preview, reject obvious unsupported/oversize inputs with server validation still authoritative, successful save/upload, replacement/removal, and busy-state accessibility. On photo failure assert createPost called once; retry uses the saved ID/current photo version. On ambiguous create/network failure assert no automatic replay and useful guidance to check workspace.
 
   Assertions for `photo retry keeps the saved listing` (record create/upload routes, fail the first upload, then select Retry photo):
   ```typescript
@@ -167,10 +167,10 @@ refactor, and records actual commands/results in the ignored execution ledger.
   expect(uploadPostIds).toEqual([savedId, savedId]);
   await expect(page).toHaveURL(new RegExp(`/marketplace/${savedId}$`));
   ```
-- [ ] Run `npm run test:e2e:local -- marketplace.spec.ts`; verify the new file/partial-save assertions fail for the missing controls.
-- [ ] Implement the native field and form state. Save text first, retain returned ID immediately, then upload. A known saved post uses editPost for later text edits and a separate Retry photo action for failed upload. Keep the chosen file on recoverable failure; do not recreate the listing. Offer a link to the saved listing without a photo. File preview and server cover are distinct; replacement/remove use If-Match and stale conflicts require refresh rather than blind overwrite.
-- [ ] Remove existing photo only through the explicit removal action; pending local selection can be cleared without deleting the saved cover. Preserve private default, business/kind immutability and current account behavior. Handle Demand preselection through the CTA query without overriding explicit existing values.
-- [ ] Run affected fixture UI and real provider photo tests, typecheck/lint. Expected green with one created post after a failed-then-retried upload. Commit/push.
+- [x] Run `npm run test:e2e:local -- marketplace.spec.ts`; verify the new file/partial-save assertions fail for the missing controls.
+- [x] Implement the native field and form state. Save text first, retain returned ID immediately, then upload. A known saved post uses editPost for later text edits and a separate Retry photo action for failed upload. Keep the chosen file on recoverable failure; do not recreate the listing. Offer a link to the saved listing without a photo. File preview and server cover are distinct; replacement/remove use If-Match and stale conflicts require refresh rather than blind overwrite.
+- [x] Remove existing photo only through the explicit removal action; pending local selection can be cleared without deleting the saved cover. Preserve private default, business/kind immutability and current account behavior. Handle Demand preselection through the CTA query without overriding explicit existing values.
+- [x] Run affected fixture UI and real provider photo tests, typecheck/lint. Expected green with one created post after a failed-then-retried upload. Commit/push.
 
 ### Task 7: Complete verification, review and localhost handoff
 

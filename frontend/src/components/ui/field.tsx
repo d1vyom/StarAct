@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import type {
-  InputHTMLAttributes,
+  ComponentPropsWithRef,
   LabelHTMLAttributes,
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
@@ -12,7 +12,7 @@ const FIELD_BASE =
   "focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100 " +
   "disabled:cursor-not-allowed disabled:bg-canvas disabled:text-stone-400 ";
 
-export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className, ...props }: ComponentPropsWithRef<'input'>) {
   return <input className={cn(FIELD_BASE, "h-12 px-3", className)} {...props} />;
 }
 

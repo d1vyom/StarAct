@@ -115,3 +115,35 @@ test('Storage interruption preserves account access text browsing and the previo
   }finally{execFileSync(docker,['start',container],{stdio:'ignore',windowsHide:true,timeout:20000});}
   await expect.poll(async()=>(await page.request.get(`${BASE_URL}${first.data.photo.url}`)).status(),{timeout:25000}).toBe(200);
 });
+
+test('real owner interface previews saves replaces and removes its listing photo',async({page})=>{
+  test.setTimeout(120000);
+  const user=await account();await login(page,user);
+  const business=await mutation(page,'/api/backend/businesses',{name:'Isolated photo interface business',phone:'9876543210',type:'both',category:'general',description:'Disposable owner interface rehearsal',address:'Private isolated address',locality:'Meerut',city:'Meerut',publish_contact:false});
+  expect(business.status).toBe(200);
+  await page.goto('/marketplace/new?kind=supply');
+  await expect(page.getByLabel('Post kind',{exact:true})).toHaveValue('supply');
+  await page.getByLabel('Title',{exact:true}).fill('Isolated owner interface listing');
+  await page.getByLabel('Description',{exact:true}).fill('Owner-provided goods description for a real local provider rehearsal.');
+  await page.getByLabel('Quantity',{exact:true}).fill('10');await page.getByLabel('Unit',{exact:true}).fill('pieces');
+  const data=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=48;c.height=36;c.getContext('2d')!.fillRect(0,0,48,36);return c.toDataURL('image/png').split(',')[1];});
+  const image={name:'owner-interface.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')};
+  await page.getByLabel('Listing photo',{exact:false}).setInputFiles(image);
+  await expect(page.getByRole('img',{name:'Selected listing photo'})).toBeVisible();
+  await page.getByRole('button',{name:'Save post',exact:true}).click();await expect(page).toHaveURL(/\/marketplace\/\d+$/);
+  const id=Number(new URL(page.url()).pathname.split('/').at(-1));
+  const first=(await read(page,`/api/backend/posts/${id}`)).data.photo.version;
+  await expect(page.getByRole('img',{name:/photo provided by the business/})).toBeVisible();
+  await page.getByRole('button',{name:'Edit post',exact:true}).click();
+  const editor=page.getByRole('form',{name:'Listing details',exact:true});
+  await editor.getByLabel('Listing photo',{exact:false}).setInputFiles({...image,name:'replacement.png'});
+  await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),editor.getByRole('button',{name:'Save post',exact:true}).click()]);
+  const current=(await read(page,`/api/backend/posts/${id}`)).data.photo;
+  expect(current.version).not.toBe(first);
+  await page.getByRole('button',{name:'Edit post',exact:true}).click();
+  await editor.getByRole('button',{name:'Remove photo',exact:true}).click();
+  await expect(editor.getByText('Photo removed.',{exact:true})).toBeVisible();
+  await expect(page.getByRole('img',{name:/photo provided by the business/})).toHaveCount(0);
+  expect((await read(page,`/api/backend/posts/${id}`)).data.photo).toBeNull();
+  await noBrowserSecrets(page.context(),page);
+});
