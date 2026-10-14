@@ -42,6 +42,20 @@ def test_fresh_upgrade_has_owner_indexes(migration_db):
     assert 'adminaudit' in inspector.get_table_names()
 
 
+def test_photo_upgrade_is_additive_and_legacy_posts_start_without_photos(migration_db):
+    engine, upgrade = migration_db
+    upgrade(BASELINE)
+    legacy_rows(engine)
+    upgrade()
+    inspector = inspect(engine)
+    assert 'postphotoasset' in inspector.get_table_names()
+    assert 'photo_asset_id' in {column['name'] for column in inspector.get_columns('rfq')}
+    with engine.connect() as conn:
+        assert conn.scalar(text('SELECT photo_asset_id FROM rfq WHERE id=8')) is None
+        assert conn.scalar(text('SELECT COUNT(*) FROM postphotoasset')) == 0
+        assert conn.scalar(text('SELECT owner_id FROM rfq WHERE id=8')) is None
+
+
 def test_no_phone_owner_backfill(migration_db):
     engine, upgrade = migration_db
     upgrade(BASELINE)

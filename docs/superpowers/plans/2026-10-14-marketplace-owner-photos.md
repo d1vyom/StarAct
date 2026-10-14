@@ -10,7 +10,7 @@
 
 **Spec:** docs/superpowers/specs/2026-10-14-marketplace-owner-photos-design.md (user approved).
 
-**Execution:** Native, preserving the user's earlier selection: implement inline, then one fresh independent whole-change review. This plan is awaiting user review; approval of the specification did not approve this previously unwritten plan.
+**Execution:** Native, preserving the user's earlier selection: implement inline, then one fresh independent whole-change review. The user approved this written plan on 14 October 2026.
 
 ## Global Constraints
 
@@ -56,7 +56,7 @@ refactor, and records actual commands/results in the ignored execution ledger.
 
 **Interfaces:** `NormalizedPhoto(data: bytes, width: int, height: int)` and `normalize_photo(data: bytes, content_type: str) -> NormalizedPhoto`. Model `PostPhotoAsset`: UUID id, integer post_id, unique object_key, width/height/byte_size, state (staged/active/cleanup/failed), created_at, lease_until, cleanup_attempts, next_attempt_at, cleanup_started_at, generic error. RFQ gains nullable photo_asset_id referencing the asset; object association is checked against post_id. Migration revision c1014a000007 follows c1011a000006.
 
-- [ ] Write migration regressions: fresh upgrade has photo metadata/indexes; baseline-to-head preserves legacy rows/null owners and starts all posts photo-free; anon/authenticated cannot access the asset table directly. Add parameterized decoder tests with generated in-memory JPEG/PNG/WebP and malformed/animated/oversize fixtures, including EXIF orientation and metadata stripping.
+- [x] Write migration regressions: fresh upgrade has photo metadata/indexes; baseline-to-head preserves legacy rows/null owners and starts all posts photo-free; anon/authenticated cannot access the asset table directly. Add parameterized decoder tests with generated in-memory JPEG/PNG/WebP and malformed/animated/oversize fixtures, including EXIF orientation and metadata stripping.
 
   Core assertions for `test_normalization_bounds_and_strips_metadata` (generate jpeg_bytes_with_exif in the test):
   ```python
@@ -67,10 +67,10 @@ refactor, and records actual commands/results in the ignored execution ledger.
       assert decoded.format == 'WEBP'
       assert not decoded.getexif()
   ```
-- [ ] Run `python -m pytest tests/test_migrations.py tests/test_photo_processing.py -q`; observe failures for missing schema/normalizer. Use TEST_POSTGRES_URL only for the validated disposable loopback staract_test control DB; conftest creates child databases.
-- [ ] Add the minimal schema and normalizer. Pin Pillow==12.3.0 after checking its current security status; reject pixel/byte/frame/format limits before expensive decode. Re-encode once, longest side 1600, WebP quality 80; reject output above 2 MiB. Map invalid input to a safe 422, input size to 413. Close decoder/buffer resources.
-- [ ] Isolate new storage settings in conftest so private developer environment cannot be inherited. Run the focused suite and inspect upgraded PostgreSQL privileges; expected green, with only explicitly documented platform-specific skips.
-- [ ] Commit/push the tested metadata and normalization change.
+- [x] Run `python -m pytest tests/test_migrations.py tests/test_photo_processing.py -q`; observe failures for missing schema/normalizer. Use TEST_POSTGRES_URL only for the validated disposable loopback staract_test control DB; conftest creates child databases.
+- [x] Add the minimal schema and normalizer. Pin Pillow==12.3.0 after checking its current security status; reject pixel/byte/frame/format limits before expensive decode. Re-encode once, longest side 1600, WebP quality 80; reject output above 2 MiB. Map invalid input to a safe 422, input size to 413. Close decoder/buffer resources.
+- [x] Isolate new storage settings in conftest so private developer environment cannot be inherited. Run the focused suite and inspect upgraded PostgreSQL privileges; expected green, with only explicitly documented platform-specific skips.
+- [x] Commit/push the tested metadata and normalization change.
 
 ### Task 2: Private storage and atomic asset lifecycle
 
@@ -192,6 +192,5 @@ real-provider and full-platform acceptance is Tasks 4/7. All five Review Focus
 conditions have assigned failing checks. DTO names, version preconditions and
 provider authority agree across backend, gateway and client tasks.
 
-Plan review is pending. Preserve Native execution, then use
-superpowers:executing-plans once the user confirms this plan captures the approved
-specification. Do not start application edits or provider changes before that review.
+Plan review was approved on 14 October 2026. Native execution proceeds through
+superpowers:executing-plans; task evidence and rulings are retained in the ignored ledger.

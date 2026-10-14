@@ -1,9 +1,9 @@
 """StarAct core data models. Postgres (Supabase) is the primary store."""
 
 from datetime import datetime, timezone
-from uuid import UUID
+from uuid import UUID, uuid4
 from decimal import Decimal
-from sqlalchemy import Column, LargeBinary, Numeric, UniqueConstraint, Index, text
+from sqlalchemy import Column, LargeBinary, Numeric, UniqueConstraint, CheckConstraint, Index, text
 
 from sqlmodel import Field, SQLModel
 
@@ -39,6 +39,7 @@ class Business(SQLModel, table=True):
 class RFQ(SQLModel, table=True):
     __table_args__ = (Index('ix_rfq_public_kind_category', 'visibility', 'post_state', 'kind', 'category'),)
     id: int | None = Field(default=None, primary_key=True)
+    photo_asset_id: UUID | None = Field(default=None, foreign_key='postphotoasset.id', index=True)
     owner_id: UUID | None = Field(default=None, index=True)
     business_id: int | None = Field(default=None, foreign_key='business.id', index=True)
     kind: str = Field(default='demand')
@@ -61,6 +62,26 @@ class RFQ(SQLModel, table=True):
     status: str = Field(default="pending", index=True)
     embedding: str | None = None
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class PostPhotoAsset(SQLModel, table=True):
+    __table_args__ = (
+        CheckConstraint("state IN ('staged','active','cleanup','failed')", name='ck_photo_state'),
+        CheckConstraint('width > 0 AND height > 0 AND byte_size > 0 AND byte_size <= 2097152', name='ck_photo_dimensions'),
+    )
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    post_id: int = Field(foreign_key='rfq.id', index=True)
+    object_key: str = Field(unique=True)
+    width: int
+    height: int
+    byte_size: int
+    state: str = Field(default='staged', index=True)
+    created_at: datetime = Field(default_factory=utcnow)
+    lease_until: datetime
+    cleanup_attempts: int = Field(default=0)
+    next_attempt_at: datetime | None = None
+    cleanup_started_at: datetime | None = None
+    error: str | None = None
 
 
 class Match(SQLModel, table=True):

@@ -75,6 +75,29 @@ def test_cleanup_dry_run_does_not_delete(tmp_path, monkeypatch):
     engine.dispose()
 
 
+def test_cleanup_active_photo_cycle_preserves_migration_history(migration_db, monkeypatch):
+    from sqlalchemy.engine import make_url
+    from sqlmodel import Session
+    from app.models import RFQ, PostPhotoAsset
+    engine, upgrade = migration_db
+    upgrade()
+    with Session(engine) as session:
+        row = RFQ(description='Disposable photo cleanup example')
+        session.add(row); session.commit(); session.refresh(row)
+        asset = PostPhotoAsset(post_id=row.id, object_key='isolated/cover.webp', width=1,
+            height=1, byte_size=10, state='active', lease_until=utcnow())
+        session.add(asset); session.commit()
+        row.photo_asset_id=asset.id; session.add(row); session.commit()
+    url = engine.url.render_as_string(hide_password=False)
+    name = Path(make_url(url).database).name
+    monkeypatch.setattr(sys, 'argv', ['purge_db.py', '--database-url', url, '--execute', '--confirm', name])
+    assert cleanup.main() == 0
+    with engine.connect() as conn:
+        assert conn.scalar(text('SELECT count(*) FROM rfq')) == 0
+        assert conn.scalar(text('SELECT count(*) FROM postphotoasset')) == 0
+        assert conn.scalar(text('SELECT version_num FROM alembic_version')) == 'c1014a000007'
+
+
 def test_pooler_prepared_statements_disabled():
     assert _engine_kwargs('postgresql+psycopg://localhost/test')['connect_args']['prepare_threshold'] is None
 

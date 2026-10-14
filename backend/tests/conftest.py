@@ -19,6 +19,7 @@ os.environ['ADMIN_TOKEN'] = 'isolated-pytest-admin'
 os.environ['COMMISSION_RATE'] = '0.10'
 os.environ['SUPABASE_URL'] = ''
 os.environ['SUPABASE_PUBLISHABLE_KEY'] = ''
+os.environ['SUPABASE_STORAGE_KEY'] = ''
 os.environ['OPENAI_API_KEY'] = ''
 
 from app.core.db import get_session  # noqa: E402

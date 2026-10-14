@@ -9,7 +9,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from sqlalchemy import MetaData, create_engine, delete, func, select
+from sqlalchemy import MetaData, create_engine, delete, func, select, update
+from sqlalchemy.sql.ddl import sort_tables
 from sqlalchemy.engine import make_url
 from sqlmodel import SQLModel
 
@@ -51,12 +52,18 @@ def main() -> int:
         metadata = MetaData()
         with engine.begin() as conn:
             metadata.reflect(conn)
-            tables = [table for table in reversed(metadata.sorted_tables) if table.name in SQLModel.metadata.tables]
+            # The current-photo reference is cleared explicitly before deletion.
+            ordered = sort_tables(metadata.tables.values(), skip_fn=lambda fk:
+                fk.parent.table.name == 'rfq' and fk.parent.name == 'photo_asset_id')
+            tables = [table for table in reversed(ordered) if table.name in SQLModel.metadata.tables]
             counts = {table.name: conn.scalar(select(func.count()).select_from(table)) for table in tables}
             print("Target database:", database_name)
             for name, count in counts.items():
                 print(f"  {name}: {count}")
             if args.execute:
+                posts = metadata.tables.get('rfq')
+                if posts is not None and 'photo_asset_id' in posts.c:
+                    conn.execute(update(posts).values(photo_asset_id=None))
                 for table in tables:
                     conn.execute(delete(table))
                 print("Deleted application rows transactionally; migration history preserved.")
