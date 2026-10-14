@@ -28,6 +28,28 @@ test('unknown email delivery explains configuration uncertainty for signup, rese
   }
 });
 
+test('a separately selected local inbox survives signup and resend',async({page})=>{
+  await page.route('**/api/session*',r=>r.fulfill({json:{user:null,configured:true,csrfToken:'a'.repeat(64)}}));
+  for(const action of ['sign-up','resend-confirmation'])await page.route(`**/auth/${action}`,r=>r.fulfill({json:{ok:true,emailDelivery:'local',localInboxUrl:'http://127.0.0.1:15424'}}));
+  await page.goto('/register');await page.getByLabel('Email address').fill('test@example.test');await page.getByLabel(/^Password/).fill('Isolated-Password-9');
+  await page.getByRole('button',{name:'Create account',exact:true}).click();
+  await expect(page.getByText(/Confirm your email using the link/)).toBeVisible();
+  await expect(page.getByRole('link',{name:'Open local email inbox',exact:true})).toHaveAttribute('href','http://127.0.0.1:15424');
+  await page.getByRole('button',{name:'Resend confirmation email',exact:true}).click();
+  await expect(page.getByRole('link',{name:'Open local email inbox',exact:true})).toHaveAttribute('href','http://127.0.0.1:15424');
+});
+
+for(const inbox of ['https://foreign.test','http://user:private@localhost:15424','http://localhost:15424/?token=private']){
+  test(`unsafe local inbox is hidden: ${inbox}`,async({page})=>{
+    await page.route('**/api/session*',r=>r.fulfill({json:{user:null,configured:true,csrfToken:'a'.repeat(64)}}));
+    await page.route('**/auth/sign-up',r=>r.fulfill({json:{ok:true,emailDelivery:'local',localInboxUrl:inbox}}));
+    await page.goto('/register');await page.getByLabel('Email address').fill('test@example.test');await page.getByLabel(/^Password/).fill('Isolated-Password-9');
+    await page.getByRole('button',{name:'Create account',exact:true}).click();
+    await expect(page.getByText(/Email delivery is not configured or verified/)).toBeVisible();
+    await expect(page.getByRole('link',{name:'Open local email inbox',exact:true})).toHaveCount(0);
+  });
+}
+
 for(const mode of ['local','smtp'] as const){
   test(`${mode} signup explains the real email destination and offers confirmation resend`,async({page})=>{
     await page.route('**/api/session*',r=>r.fulfill({json:{user:null,configured:true,csrfToken:'a'.repeat(64)}}));

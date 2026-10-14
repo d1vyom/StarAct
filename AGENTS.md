@@ -17,6 +17,7 @@ Next.js 16 / React 19 / Tailwind 3; FastAPI / Pydantic / SQLModel; Supabase Post
 - Slow calls run in bounded background work. No seeded production businesses, screenshots, logs, uploaded spreadsheets or private references in Git.
 - Alembic is the only schema path. Startup never creates tables. Explicit migration/test targets only; never run tests/purge/migrations against hosted data without target review and backup.
 - Retain psycopg prepare_threshold=None for transaction pooling. Do not expose service-role/signing secrets or browser bearer storage.
+- Owner photos: one optional JPEG/PNG/WebP up to 5 MiB, 20M pixels, normalized WebP up to 1600px/2 MiB. Current business/post ownership, visibility and If-Match authorize mutations; active ordered demand is locked. Private local bucket only; backend Storage authority never reaches frontend. Persist/fence bounded orphan cleanup.
 - No Vercel deployment without explicit permission. Both Git deployment guards remain false. Commit/push authorized task changes on codex/staract-network-rebuild; main is untouched.
 - Current user decision (2026-10-14): keep the entire platform local until a production backend budget is available. No public preview, hosting provisioning, billing change or hosted Supabase activation/migration for the marketplace/photo update.
 - Preserve unrelated user changes/artifacts. Never kill processes merely because they hold familiar ports.
@@ -28,6 +29,8 @@ Backend: install requirements-dev.txt; python -m compileall -q app; python -m py
 Frontend: npm ci; npm run test:unit; npm run typecheck; npm run lint; npm run build; npm run test:e2e:local. Do not install dependencies beside a running dev server. The isolated runner owns ports 13000/18000, random secrets and temporary DB/artifacts; Auth integration additionally requires a loopback provider. Never retain credential-bearing Auth traces/screenshots. Test fixtures are not proof of real provider integration.
 
 Backend app/core, api/routers and services separate configuration, transport and domain logic; models.py/schemas.py define persistence/DTOs. Frontend app holds routes, components/features holds domain UI, components/ui and components/layout hold reusable primitives and lib holds gateway/session helpers. Tests are backend/tests, frontend/tests and frontend/e2e.
+
+One-time photo preparation: scripts/prepare-local-photos.ps1 -CheckOnly then reviewed -Apply, with private app/Auth backups and disposable restore/migration rehearsals. Refuse existing objects without reviewed file backup. Normal prepared preview: scripts/start-local.ps1 -Restart -EnableSmtp -EnablePhotos. Full Auth/Storage tests always create a fresh provider on 15421/15422/15424 and disposable app DB; retained-provider reuse is refused. Offline startup guards: python -m unittest scripts.test_local_smtp scripts.test_local_photos.
 
 ## UI and tools
 

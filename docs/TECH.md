@@ -30,7 +30,31 @@ Preserve baseline a1b2c3d4e5f6. Additive revisions c1011a000001 through c1011a00
 
 The purge script is dry-run by default and requires explicit --database-url. Execution requires --execute and --confirm EXACT_DATABASE_NAME; remote targets also require --allow-remote. It never selects .env, preserves migration history and deletes rows transactionally. Never purge hosted data for test cleanup.
 
-## Verification
+## Local owner photos
+
+Additive Alembic revision `c1014a000007` follows `c1011a000006`: RFQ gains a nullable current asset reference; PostPhotoAsset records immutable UUID/object key, dimensions/bytes, staged/active/cleanup/failed state, leases and retry dates. Existing posts remain photo-free. The asset table enables RLS and revokes direct anon/authenticated access.
+
+`GET|POST|DELETE /api/posts/{id}/photo` is exposed only through the allowlisted same-origin gateway. POST accepts one multipart file. Mutations require `If-Match: "none"` or the quoted current asset UUID; missing/malformed/stale versions return 428/422/409. Admission checks confirmed UUID, current post and business ownership, demand order state and a persisted 20/account/hour quota before decoding. Upload activation rechecks authority and version after provider I/O, with no database locks held during HTTP. Private reads require ownership; public reads require the existing verified/open/public eligibility. Responses are private/no-store, nosniff and vary on Authorization. DTOs expose only a nullable same-origin photo descriptor, never object keys or Storage authority.
+
+JPEG/PNG/WebP input is limited to 5 MiB and 20 million pixels; animations, corrupt images and MIME mismatches are rejected. Native request-body middleware limits multipart bytes before parsing. Pillow strips embedded metadata, applies orientation and encodes WebP once at quality 80, longest side 1600; output above 2 MiB is rejected. The backend alone accesses private `staract-post-photos` on the selected loopback provider; no hosted fallback, browser service key, public bucket or signed sharing URL exists. Bounded HTTP calls reject redirects, compressed/unexpected bodies and oversized reads.
+
+Replacing preserves the previous cover until atomic activation. Losing uploads and detached assets enter persisted cleanup. Cleanup batches at most 20 assets, uses 60-second fenced claims, recovers staging after 15 minutes and retries failed deletes at most five times with backoff. Referenced assets are never deleted. Startup schedules a bounded background pass without migrating schema. An operator can select an explicit reviewed local `DATABASE_URL`, `SUPABASE_URL` and backend-only `SUPABASE_STORAGE_KEY`, then run `python -m scripts.photo_cleanup --limit 20` from backend; `--retry-failed` explicitly reopens failed cleanup. Do not log or commit these credentials.
+
+For the configured retained preview, run from the repository root:
+
+```powershell
+pwsh -NoProfile -File scripts/prepare-local-photos.ps1 -CheckOnly
+# One-time reviewed first enablement, after disposable integration tests:
+pwsh -NoProfile -File scripts/prepare-local-photos.ps1 -Apply
+# Build frontend before starting; do not install beside a running server.
+pwsh -NoProfile -File scripts/start-local.ps1 -Restart -EnableSmtp -EnablePhotos
+```
+
+Preparation validates the exact local app/provider/container/process identities, privately copies config/signing/process state, and creates custom app/Auth dumps under ignored `.local/photo-backups/<id>`. It restores each dump into a disposable database, rehearses app migrations there and records SHA-256 plus restore success before retained changes. Supabase backup/restore uses its existing supabase_admin role and preserves original ownership/ACLs. Provider restart retains volumes and SMTP/Auth settings. Bucket setup uses the provider API and rechecks private/WebP/2MiB restrictions, then explicit Alembic upgrades the retained app database. Existing Storage objects block this first-enable script because SQL alone cannot back up image bytes; normal startup needs no preparation rerun. Backups contain sensitive data and remain local/ignored.
+
+`-EnablePhotos` supplies Storage authority only to the backend child. Missing bucket readiness produces an explicit warning and leaves text/accounts available. Auth integration uses a fresh provider on 15421/15422/15424 plus owned 13000/18000 application services, explicit selected Mailpit URL and disposable app database; it refuses retained-provider reuse. Provider test captures stay disabled. Local inbox destinations are validated as plain HTTP loopback URLs without credentials/query/fragment. Brevo SMTP feedback does not expose a local inbox.
+
+## Verification evidence
 
 Pytest isolates SQLite and optional disposable local PostgreSQL selected through TEST_POSTGRES_URL. Coverage includes real concurrency and baseline/fresh migrations. The browser runner owns temporary data, random secrets, UUID markers and loopback processes. UUID-scoped Next output avoids shared-cache contamination; shutdown restores only generated source edits and removes its owned database. Generated caches remain. Never kill unrelated port owners.
 

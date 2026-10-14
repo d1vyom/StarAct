@@ -1,6 +1,6 @@
 # StarAct design system
 
-The user-approved Business Ledger direction uses one fixed charcoal mode across desktop, tablet and mobile, independent of system preference and stale theme storage. Private supplied references and generated concepts remain outside Git.
+The user-approved Business Ledger direction uses one fixed charcoal mode across desktop, tablet and mobile, independent of system preference and stale theme storage. Private supplied references and concept previews remain outside Git. The marketplace ships one original generated warehouse image as decorative header art; listing photos come only from their owners.
 
 Canvas #141815, surface #1D1D1D, elevated #2B2B2B, border #3A413D, white text, secondary #B4BCB7 and muted #9FAAA3 support green #25D162 actions with #102016 text and #42DE7B hover. Pending/error states keep amber/red and explicit text. Enabled normal text meets 4.5:1; input boundaries meet 3:1. Tailwind/globals provide the actual aliases; input borders use stone 500 for contrast.
 
@@ -11,5 +11,9 @@ Use an eight-pixel spacing rhythm, 20px mobile gutters, 32px desktop gutters, 12
 Desktop exposes Businesses, Marketplace and Logistics, visitor Log in/Register or signed-in workspace/account. Mobile has five labelled bottom destinations and an accessible Escape/focus-return drawer. Auth/team screens omit bottom navigation. Workspace has desktop sidebar/mobile scrolling tabs; URL tab/filter/pagination semantics remain. Profile routes activate Businesses. Keep bottom safe-area/focus clearance, 200% reflow and reduced motion.
 
 Email login/register/recovery share quiet responsive forms and password visibility. Account confirmation differs from business verification. Public discovery, supply/demand, private negotiation, orders, delivery jobs and team review share tokens and honest empty/loading/error/pending/interrupted states. Delivery timelines show recorded timestamps and explicitly unknown historical steps.
+
+Marketplace uses the approved Trade Desk composition: a wide desktop introduction with warehouse art, compact mobile introduction, search/category/locality controls, Supply/Demand/All posts navigation, a three/two/one-column listing grid and local delivery callout. Existing global navigation, palette and fonts remain. Cards reserve 16:9 cover space; no-photo and failed-photo states use neutral placeholders. Business verification, locality, quantity and indicative price come from actual listing data; zero is a valid price. No invented listings, badges or stock product photos ship.
+
+Owners use a native photo picker, local preview and explicit replace/remove controls. Saving text and uploading a photo have distinct progress/error states. Retry uses the saved listing, while uncertain creation points to the workspace. Private photos use plain same-origin images with no shared optimization cache. URL filters preserve search/category/locality/business and reset pagination; links use aria-current. All controls retain visible focus and at least 44px targets; the mobile grid clears the fixed dock.
 
 Playwright covers desktop/tablet/mobile, five representative widths, keyboard use, reduced motion and computed contrast. Visual QA compares actual product captures to the selected concept at matching viewports; see [design QA](../design-qa.md) and [release evidence](audits/2026-10-12-charcoal-green-verification.md). Credential-bearing Auth/team entry disables screenshots/traces/video. Controlled UI fixtures prove presentation; separate loopback-provider tests establish real integration.
