@@ -26,6 +26,7 @@ const routes: [RegExp, Partial<Record<string, Policy>>][] = [
   [/^workspace\/(overview|businesses|vehicles|posts|inquiries|orders|jobs)$/, { GET: 'user' }],
   [/^posts$/, { GET: 'public', POST: 'user' }],
   [/^posts\/\d+$/, { GET: 'optional', PATCH: 'user' }],
+  [/^posts\/\d+\/photo$/, { GET: 'optional', POST: 'user', DELETE: 'user' }],
   [/^posts\/\d+\/matches$/, { GET: 'user' }],
   [/^posts\/\d+\/rematch$/, { POST: 'user' }],
   [/^inquiries$/, { GET: 'user', POST: 'user' }],
@@ -60,6 +61,11 @@ export async function forwardApi(request: NextRequest, path: string[]): Promise<
     if (route === 'businesses' && request.nextUrl.searchParams.get('view') === 'admin') policy = 'admin';
     // Construct headers from scratch: browser authority, cookies and host are never forwarded.
     const headers = new Headers({ Accept: request.headers.get('accept') || 'application/json' });
+    const photoRoute = /^posts\/\d+\/photo$/.test(route);
+    if (photoRoute && ['POST', 'DELETE'].includes(request.method)) {
+      const version = request.headers.get('if-match');
+      if (version) headers.set('If-Match', version);
+    }
     if (policy === 'admin') {
       const token = request.cookies.get(ADMIN_COOKIE)?.value;
       if (!token) throw new HttpError(401, 'Team sign-in required');
@@ -72,7 +78,7 @@ export async function forwardApi(request: NextRequest, path: string[]): Promise<
     let body: Uint8Array | undefined;
     if (!['GET', 'HEAD'].includes(request.method)) {
       const contentType = request.headers.get('content-type') || '';
-      const multipart = route === 'admin/import' && contentType.startsWith('multipart/form-data;');
+      const multipart = ((route === 'admin/import' && request.method === 'POST') || (photoRoute && request.method === 'POST')) && contentType.startsWith('multipart/form-data;');
       body = await boundedBody(request, multipart ? 5 * 1024 * 1024 + 65536 : 65536);
       if (body.length && !multipart && !contentType.startsWith('application/json')) throw new HttpError(415, 'Send a JSON request');
       if (body.length) headers.set('Content-Type', contentType);
@@ -83,7 +89,7 @@ export async function forwardApi(request: NextRequest, path: string[]): Promise<
     });
     if (upstream.status >= 300 && upstream.status < 400) throw new HttpError(502, 'Unexpected API redirect');
     const safeHeaders = new Headers();
-    for (const name of ['content-type', 'content-disposition', 'retry-after']) {
+    for (const name of ['content-type', 'content-disposition', 'retry-after', 'x-content-type-options']) {
       const value = upstream.headers.get(name); if (value) safeHeaders.set(name, value);
     }
     return privateResponse(new NextResponse(upstream.body, { status: upstream.status, headers: safeHeaders }), cookies);

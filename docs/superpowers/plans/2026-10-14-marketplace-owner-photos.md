@@ -99,8 +99,8 @@ refactor, and records actual commands/results in the ignored execution ledger.
 
 **Interfaces:** `PhotoDescriptor {version: string; url: string; width: number; height: number; alt: string}`; MarketplacePost.photo is descriptor or null. Descriptor URL is `/api/backend/posts/{id}/photo?v={asset UUID}`. FastAPI exposes GET/POST/DELETE `/api/posts/{post_id}/photo`; mutations require `If-Match: "UUID"` or `If-Match: "none"` (428 missing, 422 malformed, 409 stale). POST accepts one file field named file. Success returns the current owned MarketplacePost; DELETE returns its photo:null representation. Client methods `api.uploadPostPhoto(id, file, version: string | null)` and `api.removePostPhoto(id, version: string | null)` produce those headers through existing request().
 
-- [ ] Write API tests for public/owner read, anonymous/non-owner write denial, pending private draft, ordered denial, matching allowance, ownership/verification/visibility revocation, stale version GET, If-Match, quota and redaction. Assert downloaded bytes are normalized WebP and headers include private/no-store/nosniff. Public DTOs contain no object keys or new owner fields.
-- [ ] Write gateway regressions for exact GET optional/POST user/DELETE user allowlist, POST-only photo multipart, forged-authority stripping, If-Match forwarding only on photo mutations, CSRF/origin rejection, boundary-size streamed bodies without Content-Length, binary no-store and provider redirect rejection. Run `npm run test:unit -- tests/gateway.spec.ts` plus `python -m pytest tests/test_photo_api.py -q`; verify red.
+- [x] Write API tests for public/owner read, anonymous/non-owner write denial, pending private draft, ordered denial, matching allowance, ownership/verification/visibility revocation, stale version GET, If-Match, quota and redaction. Assert downloaded bytes are normalized WebP and headers include private/no-store/nosniff. Public DTOs contain no object keys or new owner fields.
+- [x] Write gateway regressions for exact GET optional/POST user/DELETE user allowlist, POST-only photo multipart, forged-authority stripping, If-Match forwarding only on photo mutations, CSRF/origin rejection, boundary-size streamed bodies without Content-Length, binary no-store and provider redirect rejection. Run `npm run test:unit -- tests/gateway.spec.ts` plus `python -m pytest tests/test_photo_api.py -q`; verify red.
 
   Assertions for `photo routes have explicit method policies`:
   ```typescript
@@ -109,9 +109,9 @@ refactor, and records actual commands/results in the ignored execution ledger.
   expect(routePolicy('DELETE', 'posts/1/photo')).toBe('user');
   expect(routePolicy('PATCH', 'posts/1/photo')).toBeNull();
   ```
-- [ ] Implement photo authorization with the same owned_posts/public_posts rules as post detail; GET with a mismatched v returns generic 404. Bound the raw body before multipart parsing and cap the number of fields/files; do not trust Content-Length. Call admit_photo_upload before normalization so admitted malformed files consume quota. Restrict multipart exceptions to the photo POST and existing admin import; retain JSON limits elsewhere.
-- [ ] Extend post_out with an optional asset argument and batch asset lookup in post_page; update every single-post serializer caller so text updates preserve photo metadata. Unknown/mismatched assets serialize as null, not a storage identifier. Keep the existing API kind enum unchanged.
-- [ ] Add gateway/API client support with server-derived authority and fixed safe image headers. Run focused backend/unit suites plus `npm run typecheck` and `npm run lint`; expected green. Commit/push.
+- [x] Implement photo authorization with the same owned_posts/public_posts rules as post detail; GET with a mismatched v returns generic 404. Bound the raw body before multipart parsing and cap the number of fields/files; do not trust Content-Length. Call admit_photo_upload before normalization so admitted malformed files consume quota. Restrict multipart exceptions to the photo POST and existing admin import; retain JSON limits elsewhere.
+- [x] Extend post_out with an optional asset argument and batch asset lookup in post_page; update every single-post serializer caller so text updates preserve photo metadata. Unknown/mismatched assets serialize as null, not a storage identifier. Keep the existing API kind enum unchanged.
+- [x] Add gateway/API client support with server-derived authority and fixed safe image headers. Run focused backend/unit suites plus `npm run typecheck` and `npm run lint`; expected green. Commit/push.
 
 ### Task 4: Repeatable local Storage and real provider rehearsal
 

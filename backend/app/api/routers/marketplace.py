@@ -10,7 +10,7 @@ from app.services.identity import Principal
 from app.services.authorization import require_owned_business, require_verified_business
 from app.services.admission import consume_quota
 from app.services.categories import CATEGORIES
-from app.services.marketplace import public_posts, owned_posts, post_out, post_page, owned_post, post_business, matching_expired
+from app.services.marketplace import public_posts, owned_posts, post_out, post_page, owned_post, post_business, matching_expired, current_photo
 from app.tasks import generate_rfq_embedding_and_matches
 from app.api.routers.rfq import matches as legacy_matches
 
@@ -57,10 +57,10 @@ def create_post(payload: PostCreate, background: BackgroundTasks, principal: Pri
 def get_post(post_id: int, principal: Principal | None = Depends(optional_user), session: Session = Depends(get_session)):
     row = session.get(RFQ,post_id)
     if principal and row and session.exec(owned_posts(principal).where(RFQ.id == post_id)).first():
-        return post_out(row,session.get(Business,row.business_id or row.buyer_id),True)
+        return post_out(row,session.get(Business,row.business_id or row.buyer_id),True,current_photo(session,row))
     row = session.exec(public_posts().where(RFQ.id == post_id)).first()
     if not row: raise HTTPException(404,'Post not found')
-    return post_out(row,session.get(Business,row.business_id))
+    return post_out(row,session.get(Business,row.business_id),False,current_photo(session,row))
 
 
 @router.patch('/api/posts/{post_id}')
@@ -78,7 +78,7 @@ def edit_post(post_id: int, payload: PostPatch, background: BackgroundTasks, pri
         row.status='draft'; row.matching_error=None
         session.execute(delete(Match).where(Match.rfq_id == row.id))
     session.add(row); session.commit(); session.refresh(row)
-    return post_out(row,business,True)
+    return post_out(row,business,True,current_photo(session,row))
 
 
 @router.post('/api/posts/{post_id}/rematch')
@@ -89,7 +89,7 @@ def rematch(post_id: int, background: BackgroundTasks, principal: Principal = De
     changed=session.execute(update(RFQ).where(RFQ.id == row.id,RFQ.status == row.status,RFQ.matching_started_at == row.matching_started_at).values(status='matching',matching_error=None,matching_started_at=utcnow()).execution_options(synchronize_session=False))
     if not changed.rowcount: raise HTTPException(409,'Matching already reserved. Refresh shortly.')
     session.commit(); session.refresh(row); background.add_task(generate_rfq_embedding_and_matches,row.id)
-    return post_out(row,business,True)
+    return post_out(row,business,True,current_photo(session,row))
 
 
 @router.get('/api/posts/{post_id}/matches')

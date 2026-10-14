@@ -35,11 +35,13 @@ export interface BusinessInput {
   description: string; address: string; locality: string; city: 'Meerut'; gst_number: string;
   publish_contact: boolean; lat: number | null; lng: number | null;
 }
+export interface PhotoDescriptor { version: string; url: string; width: number; height: number; alt: string; }
 export interface MarketplacePost {
   id: number; kind: 'supply' | 'demand'; title: string; description: string;
   quantity: string; unit: string; category: string; visibility: 'private' | 'public';
   locality: string; indicative_price: string | null; availability: string;
   post_state: 'open' | 'closed'; created_at: string; business: PublicBusiness | null;
+  photo: PhotoDescriptor | null;
   owner_id?: string; business_id?: number; status?: string; matching_error?: string | null;
 }
 export interface PostInput {
@@ -275,6 +277,11 @@ export const api = {
   getPost: (id: number) => get<MarketplacePost>(`/api/posts/${id}`),
   createPost: (body: PostInput) => post<MarketplacePost>('/api/posts', body),
   editPost: (id: number, body: Partial<Omit<PostInput,'business_id'|'kind'>> & {post_state?: 'open'|'closed'}) => request<MarketplacePost>(`/api/posts/${id}`, {method: 'PATCH', body: JSON.stringify(body)}),
+  uploadPostPhoto: (id: number, file: File, version: string | null) => {
+    const body = new FormData(); body.set('file', file);
+    return request<MarketplacePost>(`/api/posts/${id}/photo`, {method: 'POST', body, headers: {'If-Match': `"${version || 'none'}"`}});
+  },
+  removePostPhoto: (id: number, version: string | null) => request<MarketplacePost>(`/api/posts/${id}/photo`, {method: 'DELETE', headers: {'If-Match': `"${version || 'none'}"`}}),
   postMatches: (id: number) => get<Match[]>(`/api/posts/${id}/matches`),
   rematch: (id: number) => post<MarketplacePost>(`/api/posts/${id}/rematch`),
   submitRFQ: (body: {

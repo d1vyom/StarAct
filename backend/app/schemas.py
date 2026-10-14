@@ -14,6 +14,14 @@ class WriteModel(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
+class PhotoDescriptor(BaseModel):
+    version: str
+    url: str
+    width: int = Field(gt=0, le=1600)
+    height: int = Field(gt=0, le=1600)
+    alt: str
+
+
 class InquiryCreate(WriteModel):
     post_id: int
     business_id: int

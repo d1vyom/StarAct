@@ -10,7 +10,7 @@ import asyncio
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routers import inquiries, marketplace, admin, auth, businesses, health, orders, rfq, transport, workspace
+from app.api.routers import inquiries, marketplace, post_photos, admin, auth, businesses, health, orders, rfq, transport, workspace
 from app.core.config import settings
 
 
@@ -52,6 +52,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(post_photos.PhotoRequestLimits)
 
 for _router in (
     health.router,
@@ -63,6 +64,7 @@ for _router in (
     admin.router,
     workspace.router,
     marketplace.router,
+    post_photos.router,
     inquiries.router,
 ):
     app.include_router(_router)
