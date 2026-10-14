@@ -2,6 +2,7 @@ param(
   [string]$RuntimeFile = (Join-Path $PSScriptRoot '../.local/preview.json'),
   [switch]$CheckOnly,
   [switch]$EnableSmtp,
+  [switch]$EnablePhotos,
   [switch]$Restart
 )
 $ErrorActionPreference='Stop'
@@ -60,7 +61,8 @@ try{
   $null=& $node $npmCli exec --yes --package=supabase@2.120.0 -- supabase stop --project-id $providerInfo.id --workdir $runtime.auth_project 2> (Join-Path $local 'auth-stop.log')
   if($LASTEXITCODE -ne 0){throw 'Could not stop the selected local provider with data retained'}
  }
-$null=& $node $npmCli exec --yes --package=supabase@2.120.0 -- supabase start -x realtime,storage-api,imgproxy,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor --workdir $runtime.auth_project 2> (Join-Path $local 'auth-start.log')
+$excluded=if($EnablePhotos){'realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor'}else{'realtime,storage-api,imgproxy,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor'}
+$null=& $node $npmCli exec --yes --package=supabase@2.120.0 -- supabase start -x $excluded --workdir $runtime.auth_project 2> (Join-Path $local 'auth-start.log')
 if($LASTEXITCODE -ne 0){throw 'Selected local Auth did not start; inspect private local logs'}
 $statusText=& $node $npmCli exec --yes --package=supabase@2.120.0 -- supabase status --output json --workdir $runtime.auth_project 2> (Join-Path $local 'auth-status.log')
 if($LASTEXITCODE -ne 0){throw 'Selected local Auth status failed'}
@@ -77,9 +79,18 @@ $env:SUPABASE_JWT_AUDIENCE='authenticated';$env:SUPABASE_JWT_ALGORITHMS='["ES256
 $env:ADMIN_TOKEN=(Get-Content -LiteralPath $runtime.admin_token_file -Raw).Trim();$env:COMMISSION_RATE='0.10'
 $env:APP_ORIGIN='http://localhost:3000';$env:FRONTEND_ORIGIN=$env:APP_ORIGIN;$env:API_URL='http://127.0.0.1:8000';$env:NEXT_PUBLIC_API_URL=$env:API_URL
 $env:AUTH_EMAIL_DELIVERY=if($EnableSmtp){'smtp'}else{'local'}
+$env:SUPABASE_STORAGE_KEY=''
+if($EnablePhotos){
+  if(-not $authStatus.SERVICE_ROLE_KEY){throw 'Selected local provider has no Storage authority'}
+  $env:SUPABASE_STORAGE_KEY=$authStatus.SERVICE_ROLE_KEY
+  Push-Location (Join-Path $repo 'backend')
+  try{& python -m scripts.local_storage --check > (Join-Path $local 'photo-readiness.log') 2>&1;$photoReady=$LASTEXITCODE -eq 0}finally{Pop-Location}
+  if(-not $photoReady){$env:SUPABASE_STORAGE_KEY='';Write-Warning 'Local photo storage is unavailable. Text listings and accounts remain available; run the guarded photo preparation command.'}
+}
 $api=$null;$web=$null
 try{
   $api=Start-Process -FilePath (Get-Command python).Source -ArgumentList @('-m','uvicorn','app.main:app','--app-dir',('"'+(Join-Path $repo 'backend')+'"'),'--host','127.0.0.1','--port','8000') -WorkingDirectory (Join-Path $repo 'backend') -RedirectStandardOutput (Join-Path $local 'api.log') -RedirectStandardError (Join-Path $local 'api-error.log') -WindowStyle Hidden -PassThru
+  foreach($key in @('SUPABASE_STORAGE_KEY','E2E_STORAGE_KEY','E2E_AUTH_ADMIN_KEY')){Remove-Item ('Env:'+$key) -ErrorAction SilentlyContinue}
   $web=Start-Process -FilePath $node -ArgumentList @(('"'+(Join-Path $repo 'frontend/node_modules/next/dist/bin/next')+'"'),'start','--hostname','127.0.0.1','--port','3000') -WorkingDirectory (Join-Path $repo 'frontend') -RedirectStandardOutput (Join-Path $local 'web.log') -RedirectStandardError (Join-Path $local 'web-error.log') -WindowStyle Hidden -PassThru
   foreach($url in @('http://127.0.0.1:8000/api/health','http://localhost:3000/api/health')){
     $ready=$false
@@ -91,4 +102,6 @@ try{
 }catch{
   foreach($child in @($web,$api)){if($child -and -not $child.HasExited){Stop-Process -Id $child.Id}}
   throw
+}finally{
+  Remove-Item Env:SUPABASE_STORAGE_KEY -ErrorAction SilentlyContinue
 }

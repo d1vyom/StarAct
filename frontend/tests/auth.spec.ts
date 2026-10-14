@@ -5,6 +5,7 @@ import { createAuthClient, sessionCookieOptions } from '../src/lib/auth/server';
 import { POST as authAction } from '../src/app/auth/[action]/route';
 import { GET as callback } from '../src/app/auth/callback/route';
 import { GET as sessionHandler } from '../src/app/api/session/route';
+import {emailDelivery} from '../src/lib/auth/email-delivery';
 
 const realFetch = global.fetch;
 const csrf = 'a'.repeat(64);
@@ -14,6 +15,20 @@ function actionRequest(body: Record<string, unknown> = { email: user.email, pass
   return new NextRequest('https://staract.test/auth/sign-in', { method: 'POST', headers: { origin: 'https://staract.test', 'content-type': 'application/json', cookie: `staract-csrf=${csrf}; ${cookie}`, 'x-csrf-token': csrf }, body: JSON.stringify(body) });
 }
 test.afterEach(() => { global.fetch = realFetch; });
+
+test('a separate local provider exposes only its explicitly selected loopback inbox',()=>{
+  const original=process.env.AUTH_LOCAL_INBOX_URL;
+  process.env.APP_ORIGIN='http://127.0.0.1:13000';process.env.SUPABASE_URL='http://127.0.0.1:15421';process.env.AUTH_EMAIL_DELIVERY='local';
+  try{
+    delete process.env.AUTH_LOCAL_INBOX_URL;
+    expect(emailDelivery()).toEqual({emailDelivery:'unknown'});
+    process.env.AUTH_LOCAL_INBOX_URL='http://127.0.0.1:15424';
+    expect(emailDelivery()).toEqual({emailDelivery:'local',localInboxUrl:'http://127.0.0.1:15424'});
+    for(const url of ['https://foreign.test','http://user:private@localhost:15424','http://localhost:15424/?token=private']){
+      process.env.AUTH_LOCAL_INBOX_URL=url;expect(emailDelivery()).toEqual({emailDelivery:'unknown'});
+    }
+  }finally{if(original===undefined)delete process.env.AUTH_LOCAL_INBOX_URL;else process.env.AUTH_LOCAL_INBOX_URL=original;}
+});
 
 test.beforeEach(() => { process.env.APP_ORIGIN = 'https://staract.test'; process.env.AUTH_EMAIL_DELIVERY=''; });
 

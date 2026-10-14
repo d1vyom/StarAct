@@ -7,7 +7,7 @@ import { BASE_URL } from "./e2e/fixtures";
  */
 export default defineConfig({
   testDir: "./e2e",
-  testIgnore: ["**/managed-auth.spec.ts", "**/network-flow.spec.ts"],
+  testIgnore: ["**/managed-auth.spec.ts", "**/network-flow.spec.ts", "**/marketplace-photos-auth.spec.ts"],
   timeout: 60_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,

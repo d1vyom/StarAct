@@ -3,7 +3,7 @@ import {test,expect} from '@playwright/test';
 let helpers:typeof import('../e2e/auth-support');
 const originalFetch=global.fetch;
 test.beforeAll(async()=>{
-  const values={E2E_API_URL:'http://127.0.0.1:18000',E2E_BASE_URL:'http://127.0.0.1:13000',E2E_ADMIN_TOKEN:'test-only',E2E_RUN_ID:'11111111-1111-4111-8111-111111111111',E2E_AUTH_URL:'http://127.0.0.1:54321',E2E_AUTH_KEY:'test-only',E2E_AUTH_ADMIN_KEY:'test-only'};
+  const values={E2E_API_URL:'http://127.0.0.1:18000',E2E_BASE_URL:'http://127.0.0.1:13000',E2E_ADMIN_TOKEN:'test-only',E2E_RUN_ID:'11111111-1111-4111-8111-111111111111',E2E_AUTH_URL:'http://127.0.0.1:54321',E2E_AUTH_KEY:'test-only',E2E_AUTH_ADMIN_KEY:'test-only',E2E_MAIL_URL:'http://127.0.0.1:15424'};
   const previous=Object.fromEntries(Object.keys(values).map(key=>[key,process.env[key]]));
   Object.assign(process.env,values);
   try{helpers=await import('../e2e/auth-support');}

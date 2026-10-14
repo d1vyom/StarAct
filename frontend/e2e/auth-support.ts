@@ -5,7 +5,9 @@ import {expect,BASE_URL} from './fixtures';
 export const AUTH=process.env.E2E_AUTH_URL || '';
 const KEY=process.env.E2E_AUTH_KEY || '';
 const ADMIN=process.env.E2E_AUTH_ADMIN_KEY || '';
+const MAIL=process.env.E2E_MAIL_URL || '';
 if(!AUTH || !KEY || !ADMIN || !['127.0.0.1','localhost'].includes(new URL(AUTH).hostname))throw new Error('Real Auth tests require isolated local provider credentials');
+if(!MAIL || !['127.0.0.1','localhost'].includes(new URL(MAIL).hostname))throw new Error('Real Auth tests require the selected isolated test inbox');
 export const users:string[]=[];
 export async function provider(path:string,body?:unknown,method='POST'){
  const response=await fetch(`${AUTH}/auth/v1/${path}`,{method,headers:{apikey:ADMIN,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
@@ -51,8 +53,8 @@ export async function noBrowserSecrets(context:BrowserContext,page:Page){
  const r=await context.request.get(`${BASE_URL}/api/session`);expect(r.headers()['cache-control']).toContain('no-store');const body=await r.json();expect(body).not.toHaveProperty('access_token');expect(body).not.toHaveProperty('refresh_token');
 }
 export async function mailLink(email:string){
- let id='';await expect.poll(async()=>{const list=await fetch('http://127.0.0.1:54324/api/v1/messages').then(r=>r.json());const message=list.messages.find((m:{To:{Address:string}[]})=>m.To.some(to=>to.Address===email));id=message?.ID||'';return Boolean(id);},{timeout:15000}).toBe(true);
- const message=await fetch(`http://127.0.0.1:54324/api/v1/message/${id}`).then(r=>r.json());
+ let id='';await expect.poll(async()=>{const list=await fetch(`${MAIL}/api/v1/messages`).then(r=>r.json());const message=list.messages.find((m:{To:{Address:string}[]})=>m.To.some(to=>to.Address===email));id=message?.ID||'';return Boolean(id);},{timeout:15000}).toBe(true);
+ const message=await fetch(`${MAIL}/api/v1/message/${id}`).then(r=>r.json());
  const link=String(message.HTML).match(/href="([^"]+\/auth\/v1\/verify[^\"]+)"/)?.[1]?.replaceAll('&amp;','&');
  if(!link || new URL(link).origin!==AUTH)throw new Error('Local confirmation email did not contain the expected provider link');return link;
 }

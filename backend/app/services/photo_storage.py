@@ -1,5 +1,6 @@
 """Fixed local private-bucket REST calls; storage authority never leaves this module."""
 import re
+import json
 from time import monotonic
 from urllib.parse import urlsplit
 
@@ -36,6 +37,26 @@ def _client():
     return httpx.Client(timeout=TIMEOUT, follow_redirects=False, trust_env=False)
 
 
+def is_missing(response: httpx.Response, codes: set[str]) -> bool:
+    """Storage's legacy REST envelope can carry semantic 404 inside HTTP 400."""
+    if response.status_code == 404:
+        return True
+    if response.status_code != 400:
+        return False
+    data=bytearray();deadline=monotonic()+10
+    for chunk in response.iter_bytes():
+        if len(data)+len(chunk)>65536 or monotonic()>deadline:
+            return False
+        data.extend(chunk)
+    try:
+        value=json.loads(data)
+        legacy={'NoSuchBucket':'Bucket not found','NoSuchKey':'Object not found'}
+        return isinstance(value,dict) and (value.get('code') in codes or
+            (str(value.get('statusCode'))=='404' and value.get('error') in {legacy[c] for c in codes}))
+    except (ValueError,TypeError):
+        return False
+
+
 def put_photo(key: str, data: bytes) -> None:
     key = _key(key)
     base, headers = storage_config()
@@ -56,7 +77,7 @@ def read_photo(key: str) -> bytes:
     try:
         with _client() as client, client.stream('GET', f'{base}/object/authenticated/{BUCKET}/{key}',
                 headers={**headers, 'Accept-Encoding': 'identity'}) as response:
-            if response.status_code == 404:
+            if is_missing(response, {'NoSuchKey','NoSuchBucket'}):
                 raise HTTPException(404, 'Photo not found')
             response.raise_for_status()
             if (response.headers.get('content-type', '').split(';')[0] != 'image/webp'
@@ -80,7 +101,7 @@ def delete_photo(key: str) -> None:
     try:
         with _client() as client, client.stream('DELETE', f'{base}/object/{BUCKET}',
                 json={'prefixes': [key]}, headers=headers) as response:
-            if response.status_code != 404:
+            if not is_missing(response, {'NoSuchKey','NoSuchBucket'}):
                 response.raise_for_status()
     except httpx.HTTPError:
         raise HTTPException(503, 'Photo cleanup unavailable. Retry locally.') from None

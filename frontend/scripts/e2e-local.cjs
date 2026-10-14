@@ -5,6 +5,7 @@ const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const {snapshotFiles,restoreGeneratedFiles}=require('./e2e-files.cjs');
+const {serviceEnvironment}=require('./auth-runtime.cjs');
 
 const frontend = path.resolve(__dirname, '..');
 const backend = path.resolve(frontend, '..', 'backend');
@@ -18,7 +19,9 @@ const env = { ...process.env,
   DATABASE_URL: `sqlite:///${db.replaceAll('\\', '/')}`, ALLOW_SQLITE: 'true',
   ADMIN_TOKEN: randomUUID(), OPENAI_API_KEY: '', COMMISSION_RATE:'0.10', E2E_RUN_ID: runId,
   SUPABASE_URL:localAuth,SUPABASE_PUBLISHABLE_KEY:process.env.E2E_AUTH_KEY||'',
+  SUPABASE_STORAGE_KEY:localAuth?(process.env.E2E_STORAGE_KEY||''):'',
   AUTH_EMAIL_DELIVERY:localAuth?'local':'',
+  AUTH_LOCAL_INBOX_URL:localAuth?(process.env.E2E_MAIL_URL||''):'',
   FRONTEND_ORIGIN: 'http://127.0.0.1:13000', NEXT_PUBLIC_API_URL: 'http://127.0.0.1:18000',
   APP_ORIGIN: 'http://127.0.0.1:13000', API_URL: 'http://127.0.0.1:18000',
   E2E_API_URL: 'http://127.0.0.1:18000', E2E_BASE_URL: 'http://127.0.0.1:13000',
@@ -35,7 +38,7 @@ function postgres(action){
 }
 function service(command, args, cwd, label) {
   const fd = openSync(path.join(output, `${label}.log`), 'w'); handles.push(fd);
-  const child = spawn(command, args, { cwd, env, stdio: ['ignore', fd, fd], windowsHide: true, detached:process.platform!=='win32' });
+  const child = spawn(command, args, { cwd, env:serviceEnvironment(env,label==='api'?'api':'frontend'), stdio: ['ignore', fd, fd], windowsHide: true, detached:process.platform!=='win32' });
   children.push(child);
   child.closed = new Promise(resolve => child.once('close', resolve));
   child.on('error', error => console.error(`${label}: ${error.message}`));

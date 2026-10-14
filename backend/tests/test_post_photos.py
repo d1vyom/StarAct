@@ -79,6 +79,18 @@ def test_storage_delete_missing_is_success(monkeypatch):
     storage.delete_photo(f'posts/1/{uuid4().hex}.webp')
 
 
+def test_legacy_storage_missing_envelope_is_not_a_provider_outage(monkeypatch):
+    storage,_=provider(monkeypatch,lambda r:httpx.Response(400,json={'statusCode':'404','code':'NoSuchKey','error':'Object not found','message':'Object not found'}))
+    with pytest.raises(HTTPException) as error:storage.read_photo(f'posts/1/{uuid4().hex}.webp')
+    assert error.value.status_code==404
+
+
+def test_arbitrary_storage_400_is_not_treated_as_missing(monkeypatch):
+    storage,_=provider(monkeypatch,lambda r:httpx.Response(400,json={'code':'InvalidRequest','statusCode':'400'}))
+    with pytest.raises(HTTPException) as error:storage.read_photo(f'posts/1/{uuid4().hex}.webp')
+    assert error.value.status_code==503
+
+
 def test_upload_and_delete_do_not_buffer_provider_response_bodies(monkeypatch):
     class UnexpectedBody(httpx.SyncByteStream):
         def __iter__(self):
