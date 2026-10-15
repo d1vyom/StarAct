@@ -38,6 +38,8 @@ Configure Auth redirects, confirmation/recovery templates, email confirmation, c
 
 The approved Business Ledger design uses one charcoal/green mode on desktop, tablet and mobile. Inter provides readable interface text; the bundled SIL OFL Michroma font is used only for the STARACT wordmark. No star icon or appearance switch remains. Email login, confirmation, recovery and profile verification are separate steps. See [design QA](design-qa.md) and [redesign verification](docs/audits/2026-10-12-charcoal-green-verification.md).
 
+The Trade Desk marketplace adds Supply/Demand/All posts, search/category/locality filters and responsive cover cards. Owners may add one JPEG, PNG or WebP photo up to 5 MiB per listing; missing photos use neutral placeholders. Saving/retrying a photo preserves the saved listing. See [owner instructions](docs/ONBOARDING.md#listing-photos) and [photo verification](docs/audits/2026-10-14-marketplace-photos-verification.md).
+
 ## Routes and verification
 
 Directory: /directory and /businesses/[id]. Supply/demand: /marketplace and /rfq. Private trade: /inquiries and /orders/[id]. Fleet/jobs: /logistics and /transport. Owned activity: /workspace. Managed accounts: /register, /sign-in and /reset-password. Team: /admin.

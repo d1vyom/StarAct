@@ -14,15 +14,15 @@ Local delivery is explicitly identified in account feedback and opens the Mailpi
 
 If the server has no verified delivery mode, account feedback explains that email delivery setup needs attention instead of directing users to a personal inbox. Once the retained provider uses Brevo, restart with -EnableSmtp to reload the ignored credentials; missing settings fail before owned application processes are stopped.
 
-## Profiles and field visits
-
-### Listing photos
+## Listing photos
 
 Create Supply or Demand from your workspace, or use Marketplace's Post a requirement action for Demand. One optional owner photo is supported per listing: JPEG, PNG or WebP, up to 5 MiB. Animated images and oversized image dimensions are rejected. Preview a selected photo before saving. Clearing a selection keeps the previously saved cover; Remove photo explicitly deletes the cover association.
 
 Text saves first. If photo upload fails, the listing remains saved and Retry photo targets that same listing. You can open the saved listing without a photo. If creating the listing has an uncertain network result, check your workspace before trying again; the form blocks duplicate creation. If another edit wins, open the saved listing to refresh before replacing/removing its photo. Demand with an active order cannot change its photo.
 
 Pending businesses can save private drafts. Public open listings require verified businesses; private covers remain restricted to their authorized owners. Images are normalized to strip embedded metadata and reduce size. No-photo cards show a neutral placeholder. Missing photo storage leaves text browsing and accounts available; the platform team handles storage recovery.
+
+## Profiles and field visits
 
 All categories in Meerut are accepted. Businesses and vehicles start pending, including buyers; team verification with a reason enables commerce. Ownership uses account UUIDs, never contact matching. Public contact requires consent; precise coordinates, addresses and GST stay private. Transferring a business profile revokes the former owner's private post access; it does not silently reassign the original author's historical private posts. Those posts remain preserved for separately reviewed reconciliation.
 
