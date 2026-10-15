@@ -67,7 +67,7 @@ test('combined text and photo edits retain the version displayed before text sav
   });
   await page.goto('/marketplace/22');await page.getByRole('button',{name:'Edit post',exact:true}).click();
   await page.getByLabel('Title',{exact:true}).fill('Edited title');
-  await page.getByLabel('Listing photo',{exact:false}).setInputFiles(await pixels(page));
+  await page.getByLabel('Listing photo (optional)',{exact:true}).setInputFiles(await pixels(page));
   await page.getByRole('button',{name:'Save post',exact:true}).click();
   await expect(page.getByRole('link',{name:'Open saved listing',exact:true})).toBeVisible();
   expect(version).toBe('"'+photo.version+'"');
