@@ -55,7 +55,7 @@ export function PostList() {
       </div>
     </section>
 
-    <div className="relative z-10 mt-4 lg:-mt-6 lg:rounded-2xl lg:border lg:border-border lg:bg-surface/95 lg:p-4 lg:backdrop-blur-md">
+    <div className="relative z-10 mt-4 lg:rounded-2xl lg:border lg:border-border lg:bg-surface/95 lg:p-4 lg:backdrop-blur-md">
       <form onSubmit={filter} key={query} role="search" aria-label="Marketplace search" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:gap-3">
         <div className="relative min-w-0 sm:col-span-2 lg:col-span-1">
           <label className="sr-only" htmlFor="post-q">Search listings</label>

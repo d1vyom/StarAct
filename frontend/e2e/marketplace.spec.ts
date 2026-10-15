@@ -1,4 +1,18 @@
 import { test, expect } from './fixtures';
+test('search bar stays below the banner at mobile tablet and desktop widths',async({page})=>{
+  await page.goto('/marketplace');
+  const heading=page.getByRole('heading',{name:'Find your next business connection.'});
+  await expect(heading).toBeVisible();
+  await page.evaluate(()=>document.fonts.ready.then(()=>{}));
+  for(const width of [320,390,768,1024,1440]){
+    await page.setViewportSize({width,height:900});
+    const bannerBottom=await heading.evaluate(el=>el.closest('section')!.getBoundingClientRect().bottom);
+    const searchTop=await page.getByRole('search',{name:'Marketplace search'}).evaluate(el=>el.parentElement!.getBoundingClientRect().top);
+    expect(searchTop-bannerBottom,`banner/search gap at ${width}px`).toBeGreaterThanOrEqual(16);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  }
+});
+
 test('empty marketplace offers supply and demand filters without invented listings', async ({ page }) => {
   await page.goto('/marketplace?kind=supply');
   await expect(page.getByRole('heading', {name:'Find your next business connection.'})).toBeVisible({timeout:5000});
