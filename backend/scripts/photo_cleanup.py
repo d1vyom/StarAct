@@ -15,7 +15,7 @@ def main():
     selected=os.environ.get('DATABASE_URL','')
     try:
         url=make_url(selected)
-        if url.get_backend_name()!='postgresql' or url.host not in {'localhost','127.0.0.1','::1'} or not (url.database or '').startswith('staract_'):
+        if url.get_backend_name()!='postgresql' or url.host not in {'localhost','127.0.0.1','::1'} or not (url.database or '').startswith('staract_') or url.query:
             raise ValueError()
     except Exception:
         parser.error('Select an explicit reviewed local StarAct PostgreSQL DATABASE_URL')

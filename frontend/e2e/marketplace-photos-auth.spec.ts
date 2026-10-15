@@ -134,12 +134,15 @@ test('real owner interface previews saves replaces and removes its listing photo
   const id=Number(new URL(page.url()).pathname.split('/').at(-1));
   const first=(await read(page,`/api/backend/posts/${id}`)).data.photo.version;
   await expect(page.getByRole('img',{name:/photo provided by the business/})).toBeVisible();
+  let textMutations=0;
+  page.on('request',request=>{if(request.method()==='PATCH'&&new URL(request.url()).pathname===`/api/backend/posts/${id}`)textMutations++;});
   await page.getByRole('button',{name:'Edit post',exact:true}).click();
   const editor=page.getByRole('form',{name:'Listing details',exact:true});
   await editor.getByLabel('Listing photo',{exact:false}).setInputFiles({...image,name:'replacement.png'});
   await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),editor.getByRole('button',{name:'Save post',exact:true}).click()]);
   const current=(await read(page,`/api/backend/posts/${id}`)).data.photo;
   expect(current.version).not.toBe(first);
+  expect(textMutations).toBe(0);
   await page.getByRole('button',{name:'Edit post',exact:true}).click();
   await editor.getByRole('button',{name:'Remove photo',exact:true}).click();
   await expect(editor.getByText('Photo removed.',{exact:true})).toBeVisible();

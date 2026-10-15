@@ -91,10 +91,11 @@ def test_photo_only_updates_allow_matching_but_deny_ordered_demands(objects,as_u
         assert c.delete(f'/api/posts/{row.id}/photo',headers={'If-Match':f'"{photo["version"]}"'}).status_code==409
 
 
-def test_raw_photo_body_is_bounded_before_form_parsing_without_content_length(objects,as_user,business,post,user_a):
+@pytest.mark.parametrize('spelling',['{id}','+{id}','%20{id}%20','{id}.0'])
+def test_raw_photo_body_is_bounded_before_form_parsing_without_content_length(objects,as_user,business,post,user_a,spelling):
     owner=business(user_a);row=post(user_a,owner)
     with as_user(user_a) as c:
-        response=c.post(f'/api/posts/{row.id}/photo',headers={'If-Match':'"none"','Content-Type':'multipart/form-data; boundary=x'},
+        response=c.post('/api/posts/'+spelling.format(id=row.id)+'/photo',headers={'If-Match':'"none"','Content-Type':'multipart/form-data; boundary=x'},
             content=(b'x'*65536 for _ in range(82)))
         assert response.status_code==413
 

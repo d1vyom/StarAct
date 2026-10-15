@@ -40,6 +40,51 @@ test('photo failure retains the saved listing and retry never creates a duplicat
   expect(creates).toBe(1);expect(uploaded).toEqual([22,22]);
 });
 
+for(const status of ['matching','matched']){
+  test(`photo-only replacement preserves ${status} demand without text mutation`,async({page})=>{
+    await setup(page);let patches=0,uploads=0;
+    const demand={...stored,kind:'demand',status};
+    await page.route('**/api/backend/posts/22/matches',r=>r.fulfill({json:[]}));
+    await page.route('**/api/backend/posts/22',r=>{
+      if(r.request().method()==='PATCH'){patches++;return r.fulfill({status:409,json:{detail:'Text mutation is not a photo update'}});}
+      return r.fulfill({json:demand});
+    });
+    await page.route('**/api/backend/posts/22/photo',r=>{uploads++;return r.fulfill({json:{...demand,photo}});});
+    await page.goto('/marketplace/22');await page.getByRole('button',{name:'Edit post',exact:true}).click();
+    const input=page.getByLabel('Listing photo',{exact:false});await expect(input).toBeVisible();
+    await input.setInputFiles(await pixels(page));await page.getByRole('button',{name:'Save post',exact:true}).click();
+    await expect.poll(()=>uploads).toBe(1);expect(patches).toBe(0);
+  });
+}
+
+test('combined text and photo edits retain the version displayed before text save',async({page})=>{
+  await setup(page);let version='';
+  const initial={...stored,photo};
+  const newer={...photo,version:'22222222-2222-4333-8444-555555555555'};
+  await page.route('**/api/backend/posts/22',r=>r.fulfill({json:r.request().method()==='PATCH'?{...initial,title:'Edited title',photo:newer}:initial}));
+  await page.route('**/api/backend/posts/22/photo',r=>{
+    version=r.request().headers()['if-match'];return r.fulfill({status:409,json:{detail:'The photo changed. Refresh this listing before trying again.'}});
+  });
+  await page.goto('/marketplace/22');await page.getByRole('button',{name:'Edit post',exact:true}).click();
+  await page.getByLabel('Title',{exact:true}).fill('Edited title');
+  await page.getByLabel('Listing photo',{exact:false}).setInputFiles(await pixels(page));
+  await page.getByRole('button',{name:'Save post',exact:true}).click();
+  await expect(page.getByRole('link',{name:'Open saved listing',exact:true})).toBeVisible();
+  expect(version).toBe('"'+photo.version+'"');
+  await expect(page.getByRole('button',{name:'Retry photo',exact:true})).toBeDisabled();
+});
+
+test('title-only edit sends no matching fields',async({page})=>{
+  await setup(page);const patches:Record<string,unknown>[]=[];
+  await page.route('**/api/backend/posts/22',r=>{
+    if(r.request().method()==='PATCH'){patches.push(r.request().postDataJSON());return r.fulfill({json:{...stored,...patches.at(-1)}});}
+    return r.fulfill({json:stored});
+  });
+  await page.goto('/marketplace/22');await page.getByRole('button',{name:'Edit post',exact:true}).click();
+  await page.getByLabel('Title',{exact:true}).fill('Updated title only');await page.getByRole('button',{name:'Save post',exact:true}).click();
+  await expect.poll(()=>patches.length).toBe(1);expect(patches[0]).toEqual({title:'Updated title only'});
+});
+
 test('invalid or oversized photo selection stays local and leaves a readable error',async({page})=>{
   await setup(page);let requests=0;
   await page.route('**/api/backend/posts',r=>{requests++;return r.fulfill({json:stored});});

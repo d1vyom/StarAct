@@ -18,7 +18,8 @@ from app.services import post_photos, photo_storage
 from app.api.routers.marketplace import get_post
 
 router = APIRouter(tags=['marketplace'])
-PHOTO_PATH = re.compile(r'/api/posts/[0-9]+/photo\Z')
+# Match the router's entire segment; Pydantic accepts noncanonical integer spellings.
+PHOTO_PATH = re.compile(r'/api/posts/[^/]+/photo\Z')
 
 
 class PhotoRequestLimits:

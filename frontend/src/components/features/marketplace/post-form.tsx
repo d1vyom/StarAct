@@ -48,16 +48,22 @@ export function PostForm({initial, defaultKind = 'demand', onSaved}: {
     const value = (key: string) => String(form.get(key) || '').trim();
     working.current = true; setBusy('saving'); setError(''); setPhotoError(null); setNotice('');
     let result = saved;
+    const expectedPhotoVersion = saved?.photo?.version || null;
     try {
       const details = {title: value('title'), description: value('description'), quantity: value('quantity'),
         unit: value('unit'), category: value('category'), visibility: value('visibility') as PostInput['visibility'],
         locality: value('locality'), indicative_price: value('indicative_price') || null, availability: value('availability')};
-      result = retain(saved ? await api.editPost(saved.id, details) : await api.createPost({
+      if (saved) {
+        const changes = Object.fromEntries(Object.entries(details).filter(([key, value]) =>
+          value !== saved[key as keyof typeof details]));
+        if (Object.keys(changes).length) result = retain(await api.editPost(saved.id, changes));
+      } else result = retain(await api.createPost({
         ...details, business_id: Number(value('business_id')), kind: value('kind') as PostInput['kind']}));
+      if (!result) return;
       if (!mounted.current) return;
       if (file) {
         setBusy('uploading');
-        try {result = retain(await api.uploadPostPhoto(result.id, file, result.photo?.version || null));}
+        try {result = retain(await api.uploadPostPhoto(result.id, file, expectedPhotoVersion));}
         catch (error) {reportPhoto(error, true); return;}
       }
       if (mounted.current) location.assign('/marketplace/' + result.id);

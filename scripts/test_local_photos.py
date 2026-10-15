@@ -1,6 +1,7 @@
 """Offline local photo preparation guards; never starts services or migrates user data."""
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -14,6 +15,17 @@ TOOL=ROOT/'backend/scripts/local_storage.py'
 
 
 class LocalPhotoGuards(unittest.TestCase):
+    def test_cleanup_rejects_routing_query_before_services_are_imported(self):
+        tool=ROOT/'backend/scripts/photo_cleanup.py'
+        for query in ['host=foreign.invalid','hostaddr=192.0.2.1','service=foreign','options=-csearch_path%3Dforeign']:
+            env={**os.environ,'DATABASE_URL':'postgresql+psycopg://operator:fake-private-key@localhost/staract_example?'+query,
+                 'SUPABASE_URL':'','SUPABASE_STORAGE_KEY':''}
+            result=subprocess.run([sys.executable,str(tool)],env=env,capture_output=True,text=True)
+            self.assertEqual(result.returncode,2)
+            self.assertIn('Select an explicit reviewed local StarAct PostgreSQL DATABASE_URL',result.stderr)
+            self.assertNotIn('fake-private-key',result.stdout+result.stderr)
+            self.assertNotIn('Traceback',result.stderr)
+
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory(prefix='staract-local-auth-')
         self.addCleanup(self.temp.cleanup)
